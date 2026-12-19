@@ -6,7 +6,7 @@ export const heroes = [
 ];
 export const maps = [
  {id:'meadow',name:'Sunny Meadow',subtitle:'Garden trail',ground:'#9ecb70',edge:'#78ab59',path:'#edce91',sky:'#bce9ef',spawn:[170,480],stars:[[280,265],[455,515],[610,220],[820,470],[1030,290]],obstacles:[[110,170,64],[265,140,48],[420,250,51],[730,115,54],[970,145,67],[1090,520,56],[650,565,55],[120,600,43]]},
- {id:'lake',name:'Crystal Lake',subtitle:'Lakeside discovery',ground:'#9bcb91',edge:'#70a96d',path:'#e9cf99',sky:'#b6e6f4',spawn:[140,480],stars:[[240,260],[395,575],[590,535],[840,545],[1040,420]],water:[630,100,430,285],obstacles:[[110,160,60],[320,140,57],[465,290,48],[1110,180,50],[1050,635,50],[725,655,40]]},
+ {id:'lake',name:'Crystal Lake',subtitle:'Lakeside discovery',ground:'#9bcb91',edge:'#70a96d',path:'#e9cf99',sky:'#b6e6f4',spawn:[140,480],stars:[[240,260],[395,575],[590,535],[840,545],[1040,420]],water:[730,235,320,170],obstacles:[[110,160,60],[305,130,57],[340,300,48],[1110,180,50],[1050,635,50],[725,655,40]]},
  {id:'snow',name:'Snowmanville',subtitle:'Winter village',ground:'#e5f1f5',edge:'#bad7e4',path:'#c0d8df',sky:'#c2e0f5',spawn:[150,490],stars:[[245,285],[420,550],[600,260],[810,525],[1030,350]],obstacles:[[110,150,60],[300,145,63],[490,145,65],[760,145,65],[980,150,65],[1100,570,50],[660,610,42]]}
 ];
 export function canStand(map,x,y,r=16){

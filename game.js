@@ -16,11 +16,23 @@ function box(x,y,w,h,r,c){ctx.beginPath();ctx.roundRect(x,y,w,h,r);fill(c);}
 function star(x,y,r,c){let pts=[];for(let i=0;i<10;i++){let a=-Math.PI/2+i*Math.PI/5,s=i%2?r*.47:r;pts.push([x+Math.cos(a)*s,y+Math.sin(a)*s]);}poly(pts,c);}
 function rng(seed){return ()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};}
 function ground(){
+
  ctx.fillStyle=grad(0,0,0,720,[[0,map.edge],[.45,map.ground],[1,map.ground]]);ctx.fillRect(0,0,1200,720);
  const rand=rng(374+maps.indexOf(map)*42);
  for(let i=0;i<650;i++){let x=rand()*1200,y=rand()*720;ellipse(x,y,1+rand()*3,1+rand()*1.5,map.id==='snow'?'#ffffff88':'#426c4021');}
  ctx.beginPath();ctx.moveTo(-60,500);ctx.bezierCurveTo(170,510,240,350,450,390);ctx.bezierCurveTo(650,435,740,610,1260,430);
  ctx.lineCap='round';ctx.strokeStyle=map.id==='snow'?'#a9c6d0':'#c7ac74';ctx.lineWidth=78;ctx.stroke();ctx.strokeStyle=map.path;ctx.lineWidth=69;ctx.stroke();
+ // Painted ground cover in small clusters
+ for(let i=0;i<44;i++){
+  const x=rand()*1200,y=rand()*720;
+  if(!canStand(map,x,y,28))continue;
+  if(map.id==='snow'){
+   ellipse(x,y,15,4,'#b9d6e344');ellipse(x-3,y-2,10,3,'#ffffff99');
+  }else{
+   ellipse(x,y,15,5,'#5b995144');
+   for(let j=0;j<4;j++){const xx=x-10+j*7,yy=y-(j%2)*5;line([[xx,yy+2],[xx+1,yy-3]],'#568849',1.5);ellipse(xx+1,yy-4,3,3,['#f8c17d','#f5a4b8','#f6e3a0','#ecebc1'][j]);}
+  }
+ }
  for(let i=0;i<110;i++){let x=rand()*1200,y=rand()*720;if(!canStand(map,x,y,10))continue;
  if(map.id==='snow'){ellipse(x,y,5,2,'#ffffff');continue;}
  if(i%3===0){line([[x,y+5],[x+2,y-3]],'#558747',2);ellipse(x+2,y-4,4,4,['#f49aab','#fff1ae','#f5f1da'][i%3]);ellipse(x+2,y-4,1.5,1.5,'#d29545');}
@@ -34,7 +46,13 @@ function ground(){
  for(let i=0;i<7;i++){let a=x-rx+40+rand()*(rx*2-80),b=y+ry*.5+rand()*ry*.3;ellipse(a,b,12,6,'#63a877');ellipse(a+3,b-3,4,4,'#ffd2df');}
  ctx.restore();
  // Wooden pier along the southern shore
- box(610,350,68,92,5,'#87613f');for(let j=0;j<8;j++)box(614,354+j*11,60,8,2,j%2?'#c89558':'#d4a568');
+ box(696,370,68,93,5,'#87613f');for(let j=0;j<8;j++)box(700,374+j*11,60,8,2,j%2?'#c89558':'#d4a568');
+ for(const bx of [696,760]){box(bx,370,5,15,2,'#765439');box(bx,450,5,15,2,'#765439');}
+ // A little sailboat on the water
+ ctx.save();ctx.translate(800,230);
+ ellipse(0,11,38,7,'#287b9855');poly([[-32,0],[32,0],[20,12],[-19,12]],'#a8603e','#754832');
+ line([[0,-54],[0,1]],'#76533f',3);poly([[-3,-51],[-3,-4],[-29,-4]],'#fff0c5','#be9a6e');
+ poly([[4,-43],[4,-4],[25,-4]],'#f2a76f','#b77b51');ctx.restore();
  }
 }
 function tree(x,y,s,snow=false){
@@ -46,6 +64,12 @@ function tree(x,y,s,snow=false){
  ellipse(-22,-55,34,32,'#518e50');ellipse(24,-57,34,35,'#599c53');
  ellipse(0,-78,42,37,grad(-30,-110,30,-35,[[0,'#b7df75'],[.48,'#76b955'],[1,'#4c8b46']]));
  ellipse(-15,-87,15,7,'#c5e88b80');
+ // Leaf clusters and branch details
+ for(const [lx,ly,lr] of [[-27,-73,9],[-13,-98,10],[11,-95,9],[27,-78,11],[-3,-65,10]]){
+  ellipse(lx,ly,lr,lr*.58,'#a5d46c88');ellipse(lx-3,ly-3,lr*.48,lr*.19,'#d2e89599');
+ }
+ line([[-5,-16],[-4,-36],[-16,-49]],'#9d6843',3);
+ line([[3,-23],[5,-39],[17,-49]],'#9d6843',3);
  for(let i=0;i<4;i++){let a=i*17-24,b=-52-(i%2)*20;ellipse(a,b,5,5,'#f7b457');ellipse(a-1,b-2,2,2,'#ffdc84');}
  }
  ctx.restore();
@@ -55,6 +79,8 @@ function house(x,y,s,snow=false){
  ellipse(6,10,66,16,'#263e3330');
  box(-47,-61,94,65,5,grad(-45,-60,45,4,[[0,'#ffe3a4'],[1,'#d99960']]));
  poly([[-57,-58],[0,-104],[57,-58],[46,-50],[0,-89],[-48,-50]],snow?'#567995':'#a34e42','#70473d');
+ if(!snow){for(let j=0;j<3;j++){const yy=-94+j*11,ww=12+j*13;line([[-ww,yy+10],[0,yy],[ww,yy+10]],'#c77b59',2);}}
+ box(25,-87,11,21,2,'#9d6650');box(23,-89,15,5,2,'#ba7856');
  if(snow)poly([[-58,-62],[0,-111],[58,-62],[44,-64],[30,-69],[11,-71],[0,-83],[-17,-71],[-32,-73]],'#f5fbff');
  box(-10,-31,21,35,4,'#855538');ellipse(6,-13,2,2,'#f3c760');
  for(const xx of [-34,20]){box(xx,-44,15,18,3,'#845b43');box(xx+2,-42,11,13,2,'#83c9d4');line([[xx+7,-42],[xx+7,-29]],'#f5dfac',1.5);}
@@ -113,7 +139,7 @@ function scenery(){
  objects.push({y:390,draw:()=>signpost(330,390,'TRAIL')});
  const got=saved.collected[map.id]||[];
  map.stars.forEach(([x,y],i)=>{if(!got.includes(i))objects.push({y,draw:()=>{ellipse(x,y+4,15,5,'#33463532');ellipse(x,y-15,20,20,'#fff2a85c');star(x,y-15,15,'#b97b26');star(x,y-17,12,'#ffe27d');}});});
- objects.push({y:pos.y,draw:()=>character(pos.x,pos.y,hero,1,walking?last*.014:0,face)});
+ objects.push({y:pos.y,draw:()=>character(pos.x,pos.y,hero,1.35,walking?last*.014:0,face)});
  objects.sort((a,b)=>a.y-b.y).forEach(o=>o.draw());
  if(target){ctx.strokeStyle='#fff8c9';ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(target.x,target.y,10,5,0,0,Math.PI*2);ctx.stroke();}
 }
