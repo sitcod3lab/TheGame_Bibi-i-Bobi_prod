@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#182b38"><title>Bibi &amp; Bobi · Adventure World</title><link rel="stylesheet" href="./style.css"></head>
+<body>
+<header><div class="brand"><span class="brandmark">✦</span><div><strong>Adventure World</strong><small>BIBI &amp; BOBI</small></div></div><span class="badge">✦ &nbsp; PLAYABLE DEMO</span></header>
+<main>
+<section class="intro"><div class="eyebrow">THE ADVENTURE JOURNAL</div><h1>Explore the story worlds</h1><p>Choose a friend, discover three illustrated worlds and collect the story stars.</p></section>
+<section class="gameframe" aria-label="Adventure game">
+<div class="topbar"><div><span class="dot"></span> <strong id="mapname">Sunny Meadow</strong><span id="subtitle"></span></div><div class="counter">★ <span id="count">0 / 5</span></div></div>
+<div class="stage"><canvas id="world" width="1200" height="720" tabindex="0" aria-label="Game world. Use arrow keys or WASD to move, or select a destination."></canvas><div id="toast" role="status" aria-live="polite"></div></div>
+<div class="gamefoot"><span>⌨ &nbsp; WASD / arrows to move · Click or tap to walk</span><button id="reset" class="quiet">Restart world</button></div>
+</section>
+<div class="options"><section><div class="sectionlabel">01 / YOUR COMPANION</div><h2>Choose a friend</h2><div id="heroes" class="herochoices"></div></section>
+<section><div class="sectionlabel">02 / DESTINATIONS</div><h2>Travel to a world</h2><div id="maps" class="mapchoices"></div></section></div>
+<p class="note">Collect all five stars in each world. Progress is saved on this device. Original demo illustrations inspired by the cartoon’s adventure settings.</p>
+</main><script type="module" src="./game.js"></script></body></html>
