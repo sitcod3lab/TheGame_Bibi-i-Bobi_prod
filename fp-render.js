@@ -60,7 +60,10 @@ function mesh(){
  }
  function star(x,y,z,yaw=0){
   const ring=[];for(let i=0;i<10;i++){let a=Math.PI/2+i*Math.PI/5,r=i%2?.19:.42;ring.push([x+Math.cos(a)*r*Math.cos(yaw),y+Math.sin(a)*r,z+Math.cos(a)*r*Math.sin(yaw)]);}
-  for(let i=0;i<10;i++){tri([x,y,z+.15],ring[i],ring[(i+1)%10],'#ffcb53',1);tri([x,y,z-.15],ring[(i+1)%10],ring[i],'#eaa638',.95);}
+  for(let i=0;i<10;i++){
+   tri([x,y,z+.15],ring[i],ring[(i+1)%10],'#ffcb53',i%2?.83:1.12);
+   tri([x,y,z-.15],ring[(i+1)%10],ring[i],'#eaa638',.95);
+  }
  }
  function friend(x,z,hero){
   const h={bibi:['#292437','#f16b79'],bobi:['#342333','#388bd0'],gogo:['#69452c','#42a991']}[hero]||['#292437','#f16b79'];
@@ -160,7 +163,7 @@ function staticMesh(w,id,friendHero){
    m.cone(x,.01,z,.035,.025,.17,'#5e994e',5);m.sphere(x,.20,z,.09,.075,.09,i%2?'#f3a1b4':'#ffdc87',6,4);
   }
  }
- m.friend(w.spawn[0]-1.5,w.spawn[1]-3.4,friendHero);
+ m.friend(w.spawn[0]+1.2,w.spawn[1]-2.8,friendHero);
  return m.v;
 }
 function createGLRenderer(canvas){
