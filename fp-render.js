@@ -38,7 +38,7 @@ function mesh(){
   disk(x,.018,z,.83,.64,snow?'#bbd4df':'#709e57');
   box(x,0,z,.23,1.4,.23,'#96613f');
   if(snow){
-   for(let k=0;k<3;k++){let y=.85+k*.73,r=1.05-k*.23;cone(x,y,z,r,0,1.45,'#398273');cone(x,y+.42,z,r*.70,0,1.03,'#e9f8ff');}
+   for(let k=0;k<3;k++){let y=.85+k*.73,r=1.05-k*.23;cone(x,y,z,r,0,1.45,'#398273');cone(x,y+.40,z,r*.81,0,1.13,'#e9f8ff');}
   }else{
    sphere(x,2,z,1.02,1.12,1.02,'#65ac50');
    sphere(x-.63,1.85,z,.62,.73,.65,'#78b952');sphere(x+.58,1.87,z,.67,.77,.67,'#70b34f');
@@ -66,8 +66,8 @@ function mesh(){
   const h={bibi:['#773b27','#f16b79'],bobi:['#342333','#388bd0'],gogo:['#69452c','#42a991']}[hero]||['#773b27','#f16b79'];
   disk(x,.03,z,.38,.3,'#68844e');box(x-.13,.05,z,.16,.55,.2,'#35475c');box(x+.13,.05,z,.16,.55,.2,'#35475c');
   box(x,.56,z,.53,.57,.32,h[1]);box(x-.36,.58,z,.17,.47,.19,h[1]);box(x+.36,.58,z,.17,.47,.19,h[1]);
-  sphere(x,1.4,z,.39,.43,.36,h[0]);sphere(x,1.37,z+.10,.31,.32,.27,'#ffca96');
-  sphere(x-.12,1.4,z+.34,.045,.065,.04,'#273341',7,4);sphere(x+.12,1.4,z+.34,.045,.065,.04,'#273341',7,4);
+  sphere(x,1.4,z,.39,.43,.36,h[0]);sphere(x,1.37,z+.17,.30,.31,.27,'#ffca96');
+  sphere(x-.12,1.4,z+.425,.045,.065,.04,'#273341',7,4);sphere(x+.12,1.4,z+.425,.045,.065,.04,'#273341',7,4);
   if(hero==='bibi'){sphere(x-.39,1.4,z,.16,.22,.18,h[0]);sphere(x+.39,1.4,z,.16,.22,.18,h[0]);}
   if(hero==='gogo')cone(x,1.72,z,.32,.23,.13,h[1]);
  }
@@ -108,7 +108,7 @@ function staticMesh(w,id,friendHero){
    m.cone(x,.01,z,.035,.025,.17,'#5e994e',5);m.sphere(x,.20,z,.09,.075,.09,i%2?'#f3a1b4':'#ffdc87',6,4);
   }
  }
- m.friend(w.spawn[0]+1.5,w.spawn[1]-2,friendHero);
+ m.friend(w.spawn[0]+1.15,w.spawn[1]-3.4,friendHero);
  return m.v;
 }
 function createGLRenderer(canvas){
@@ -144,7 +144,8 @@ function triangles(vertices){
  const list=[];
  for(let i=0;i<vertices.length;i+=18){
   const a=vertices.slice(i,i+3),b=vertices.slice(i+6,i+9),c=vertices.slice(i+12,i+15);
-  const color='rgb('+vertices.slice(i+3,i+6).map(v=>Math.round(v*255)).join(',')+')';
+  const [red,green,blue]=vertices.slice(i+3,i+6).map(v=>Math.round(v*255));
+  const color=((255<<24)|(blue<<16)|(green<<8)|red)>>>0;
   list.push({points:[a,b,c],color,flat:Math.max(a[1],b[1],c[1])<.065});
  }
  return list;
@@ -155,39 +156,49 @@ function createSoftwareRenderer(canvas){
  function setWorld(w,id,hero){fixed=triangles(staticMesh(w,id,hero));lastView='';}
  function render(state){
   const {x,z,yaw,pitch,world,got,time}=state;
-  const w=Math.max(1,Math.round(canvas.clientWidth)),h=Math.max(1,Math.round(canvas.clientHeight));
+  const scale=Math.min(1,800/Math.max(1,canvas.clientWidth));
+  const w=Math.max(1,Math.round(canvas.clientWidth*scale)),h=Math.max(1,Math.round(canvas.clientHeight*scale));
   if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;lastView='';}
   const signature=[x.toFixed(3),z.toFixed(3),yaw.toFixed(3),pitch.toFixed(3),got.join(','),w,h].join('|');
-  if(signature===lastView&&time-lastTime<.16)return;
-  if(signature!==lastView&&lastView&&time-lastTime<1/30)return;
+  if(signature===lastView&&time-lastTime<.2)return;
+  if(signature!==lastView&&lastView&&time-lastTime<1/24)return;
   lastTime=time;lastView=signature;
   const sy=Math.sin(yaw),cy=Math.cos(yaw),sp=Math.sin(pitch),cp=Math.cos(pitch);
   const right=[cy,0,sy],up=[-sy*sp,cp,cy*sp],forward=[sy*cp,sp,-cy*cp];
   const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
   const project=p=>{const d=[p[0]-x,p[1]-1.48,p[2]-z];return [dot(d,right),dot(d,up),dot(d,forward)];};
-  const near=.09,f=h*1.65/2,items=[];
-  const dyn=mesh();world.stars.forEach(([a,b],i)=>{if(!got.includes(i))dyn.star(a,1.05+Math.sin(time*2+i)*.12,b,yaw);});
+  const near=.09,f=h*1.65/2;
+  const image=ctx.createImageData(w,h),pixels=new Uint32Array(image.data.buffer),depth=new Float32Array(w*h);
+  function raster(a,b,c,color){
+   const area=(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);if(Math.abs(area)<.0001)return;
+   const minX=Math.max(0,Math.floor(Math.min(a[0],b[0],c[0]))),maxX=Math.min(w-1,Math.ceil(Math.max(a[0],b[0],c[0])));
+   const minY=Math.max(0,Math.floor(Math.min(a[1],b[1],c[1]))),maxY=Math.min(h-1,Math.ceil(Math.max(a[1],b[1],c[1])));
+   const inv=1/area,du=(c[1]-a[1])*inv,dv=-(b[1]-a[1])*inv;
+   for(let yy=minY;yy<=maxY;yy++){
+    let u=((minX+.5-a[0])*(c[1]-a[1])-(yy+.5-a[1])*(c[0]-a[0]))*inv;
+    let v=((b[0]-a[0])*(yy+.5-a[1])-(b[1]-a[1])*(minX+.5-a[0]))*inv;
+    let idx=yy*w+minX;
+    for(let xx=minX;xx<=maxX;xx++,idx++,u+=du,v+=dv){
+     if(u<0||v<0||u+v>1)continue;
+     const z=a[2]+u*(b[2]-a[2])+v*(c[2]-a[2]);
+     if(z>depth[idx]){depth[idx]=z;pixels[idx]=color;}
+    }
+   }
+  }
   function add(t){
-   let p=t.points.map(project);
-   if(p.every(v=>v[2]<near)||p.every(v=>v[2]>60))return;
+   const p=t.points.map(project);if(p.every(v=>v[2]<near)||p.every(v=>v[2]>60))return;
    const clipped=[];
    for(let i=0;i<3;i++){
     const a=p[i],b=p[(i+1)%3],ina=a[2]>=near,inb=b[2]>=near;
     if(ina)clipped.push(a);
-    if(ina!==inb){const t=(near-a[2])/(b[2]-a[2]);clipped.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,near]);}
+    if(ina!==inb){const q=(near-a[2])/(b[2]-a[2]);clipped.push([a[0]+(b[0]-a[0])*q,a[1]+(b[1]-a[1])*q,near]);}
    }
-   if(clipped.length<3)return;
-   const pts=clipped.map(([a,b,c])=>[w/2+a*f/c,h/2-b*f/c]);
-   if(pts.every(v=>v[0]<0)||pts.every(v=>v[0]>w)||pts.every(v=>v[1]<0)||pts.every(v=>v[1]>h))return;
-   items.push({pts,color:t.color,flat:t.flat,depth:clipped.reduce((n,v)=>n+v[2],0)/clipped.length});
+   const pts=clipped.map(([a,b,c])=>[w/2+a*f/c,h/2-b*f/c,1/c]);
+   for(let i=1;i+1<pts.length;i++)raster(pts[0],pts[i],pts[i+1],t.color);
   }
-  fixed.forEach(add);triangles(dyn.v).forEach(add);
-  items.sort((a,b)=>Number(b.flat)-Number(a.flat)||b.depth-a.depth);
-  ctx.clearRect(0,0,w,h);
-  for(const {pts,color} of items){
-   ctx.beginPath();ctx.moveTo(...pts[0]);for(let i=1;i<pts.length;i++)ctx.lineTo(...pts[i]);ctx.closePath();
-   ctx.fillStyle=color;ctx.fill();ctx.strokeStyle=color;ctx.lineWidth=.6;ctx.stroke();
-  }
+  fixed.forEach(add);
+  const dyn=mesh();world.stars.forEach(([a,b],i)=>{if(!got.includes(i))dyn.star(a,1.05+Math.sin(time*2+i)*.12,b,yaw);});
+  triangles(dyn.v).forEach(add);ctx.putImageData(image,0,0);
  }
  return {canvas,setWorld,render,dispose(){fixed=[];}};
 }
