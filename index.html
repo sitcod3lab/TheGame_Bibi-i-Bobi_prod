@@ -9,9 +9,10 @@
 <div class="modebar" aria-label="Camera mode"><span>VIEW</span><button id="topmode" aria-pressed="true">World view</button><button id="fpmode" aria-pressed="false">First-person</button></div>
 <div class="stage"><canvas id="world" width="1200" height="720" tabindex="0" aria-label="Game world. Use arrow keys or WASD to move, or select a destination."></canvas><div id="fpview" hidden><canvas id="fpworld" tabindex="0" aria-label="First-person adventure. Move with WASD, drag to look."></canvas>
 <div class="fp-cross" aria-hidden="true">·</div><div class="fp-hud"><strong>✦ Star explorer</strong><span id="fpstatus">Explore the world</span></div>
+<div class="fp-guide"><span id="guide-arrow" aria-hidden="true">▲</span><span id="guide-name">Finding a landmark</span></div>
 <canvas id="minimap" width="180" height="135" aria-label="World minimap"></canvas>
 <div class="fp-pad" aria-label="Movement controls"><button data-fp-key="w" aria-label="Forward">▲</button><button data-fp-key="a" aria-label="Strafe left">◀</button><button data-fp-key="s" aria-label="Backward">▼</button><button data-fp-key="d" aria-label="Strafe right">▶</button></div></div><div id="toast" role="status" aria-live="polite"></div></div>
-<div class="gamefoot"><span id="help">⌨ &nbsp; WASD / arrows to move · Click or tap to walk</span><button id="lock" class="quiet" hidden>Lock mouse</button><button id="reset" class="quiet">Restart world</button></div>
+<div class="gamefoot"><span id="help">⌨ &nbsp; WASD / arrows to move · Click or tap to walk</span><button id="lock" class="quiet" hidden>Lock mouse</button><span id="fp-tools" hidden><button id="run-toggle" class="quiet" aria-pressed="false">Sprint</button> <button id="next-guide" class="quiet">Next landmark</button> <label class="energy-label">Energy <progress id="energy" max="1" value="1"></progress></label></span><button id="reset" class="quiet">Restart world</button></div>
 </section>
 <div class="options"><section><div class="sectionlabel">01 / YOUR COMPANION</div><h2>Choose a friend</h2><div id="heroes" class="herochoices"></div></section>
 <section><div class="sectionlabel">02 / DESTINATIONS</div><h2>Travel to a world</h2><div id="maps" class="mapchoices"></div></section></div>

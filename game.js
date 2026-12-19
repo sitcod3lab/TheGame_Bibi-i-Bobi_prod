@@ -172,7 +172,7 @@ function travel(m){map=m;saved.map=m.id;pos={x:m.spawn[0],y:m.spawn[1]};target=n
 heroes.forEach(h=>{let b=document.createElement('button');b.className='choice';b.dataset.hero=h.id;let c=document.createElement('canvas');c.width=c.height=100;b.append(c,document.createTextNode(h.name));$('#heroes').append(b);
  const p=c.getContext('2d'),previous=ctx;ctx=p;
  ellipse(50,50,48,48,'#dceee5');character(50,88,h,1.05);ctx=previous;
- b.addEventListener('click',()=>{hero=h;saved.hero=h.id;fp?.setWorld(map.id,h.id);save();refresh();(firstActive?$('#fpworld'):canvas).focus();});
+ b.addEventListener('click',()=>{hero=h;saved.hero=h.id;fp?.setWorld(map.id,h.id,true);save();refresh();(firstActive?$('#fpworld'):canvas).focus();});
 });
 const icons=['🌿','🏞️','❄️'];
 maps.forEach((m,i)=>{let b=document.createElement('button');b.className='choice';b.dataset.map=m.id;b.innerHTML='<span class="mapicon" aria-hidden="true">'+icons[i]+'</span>'+m.name+'<small>'+m.subtitle+'</small>';$('#maps').append(b);b.onclick=()=>travel(m);});
@@ -194,9 +194,11 @@ function setMode(want){
  }
  firstActive=want;keys.clear();target=null;fp?.setActive(want);
  canvas.hidden=want;$('#fpview').hidden=!want;$('#lock').hidden=!want;
+ $('#fp-tools').hidden=!want;
  $('#topmode').setAttribute('aria-pressed',String(!want));$('#fpmode').setAttribute('aria-pressed',String(want));
- $('#help').textContent=want?'WASD to move · Drag to look · Q/E or ←/→ to turn':'WASD / arrows to move · Click or tap to walk';
+ $('#help').textContent=want?'WASD to move · Shift to sprint · Drag to look · Q/E to turn':'WASD / arrows to move · Click or tap to walk';
  (want?$('#fpworld'):canvas).focus();
 }
 $('#topmode').onclick=()=>setMode(false);$('#fpmode').onclick=()=>setMode(true);$('#lock').onclick=()=>fp?.lock();
+$('#next-guide').onclick=()=>fp?.cycleTarget();
 refresh();requestAnimationFrame(frame);

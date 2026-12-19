@@ -60,10 +60,13 @@ function mesh(){
  }
  function star(x,y,z,yaw=0){
   const ring=[];for(let i=0;i<10;i++){let a=Math.PI/2+i*Math.PI/5,r=i%2?.19:.42;ring.push([x+Math.cos(a)*r*Math.cos(yaw),y+Math.sin(a)*r,z+Math.cos(a)*r*Math.sin(yaw)]);}
-  for(let i=0;i<10;i++){tri([x,y,z+.15],ring[i],ring[(i+1)%10],'#ffcb53',1);tri([x,y,z-.15],ring[(i+1)%10],ring[i],'#eaa638',.95);}
+  for(let i=0;i<10;i++){
+   tri([x,y,z+.15],ring[i],ring[(i+1)%10],'#ffcb53',i%2?.83:1.12);
+   tri([x,y,z-.15],ring[(i+1)%10],ring[i],'#eaa638',.95);
+  }
  }
  function friend(x,z,hero){
-  const h={bibi:['#773b27','#f16b79'],bobi:['#342333','#388bd0'],gogo:['#69452c','#42a991']}[hero]||['#773b27','#f16b79'];
+  const h={bibi:['#292437','#f16b79'],bobi:['#342333','#388bd0'],gogo:['#69452c','#42a991']}[hero]||['#292437','#f16b79'];
   disk(x,.03,z,.38,.3,'#68844e');
   for(const dx of [-.14,.14]){
    box(x+dx,.09,z,.15,.49,.17,'#35475c');
@@ -79,14 +82,20 @@ function mesh(){
   sphere(x,1.42,z,.39,.42,.36,h[0]);
   sphere(x,1.38,z+.17,.30,.31,.27,'#ffca96');
   for(const dx of [-.12,.12]){
-   sphere(x+dx,1.42,z+.425,.043,.062,.035,'#273341',8,4);
+   sphere(x+dx,1.42,z+.425,.043,.062,.035,hero==='bibi'?'#3985c2':'#273341',8,4);
    sphere(x+dx-.01,1.45,z+.451,.012,.017,.012,'#fff4df',6,4);
    sphere(x+dx*1.45,1.33,z+.38,.055,.025,.028,'#ef967f',7,4);
   }
   sphere(x,1.27,z+.406,.065,.025,.025,'#a4574c',8,4);
   for(let j=0;j<3;j++)sphere(x-.18+j*.17,1.64+(j===1?.04:0),z+.25,.15,.12,.16,h[0],8,4);
-  if(hero==='bibi'){sphere(x-.39,1.4,z,.16,.22,.18,h[0]);sphere(x+.39,1.4,z,.16,.22,.18,h[0]);}
-  if(hero==='gogo')cone(x,1.72,z,.32,.23,.13,h[1]);
+  if(hero==='bibi'){
+   for(const side of [-1,1]){
+    sphere(x+side*.37,1.45,z,.12,.15,.14,'#ffce66',8,4);
+    sphere(x+side*.48,1.35,z-.02,.15,.25,.17,h[0],9,5);
+   }
+  }
+  if(hero==='bobi')for(let i=0;i<3;i++)cone(x-.12+i*.12,1.71,z,.10,0,.15,h[0],6);
+  if(hero==='gogo'){cone(x,1.72,z,.32,.23,.13,h[1]);box(x,1.70,z+.28,.43,.045,.28,'#ffe29a');}
  }
  return {v,tri,quad,box,cone,sphere,disk,tree,house,star,friend};
 }
@@ -117,6 +126,35 @@ function staticMesh(w,id,friendHero){
  }
  for(const [x,z] of w.trees)m.tree(x,z,snow);
  for(const [x,z] of w.houses)m.house(x,z,snow);
+ // Distinct landmarks help players orient themselves in each world.
+ if(id==='meadow'){
+  const [x,z]=w.houses[0];
+  m.box(x,2.65,z,.18,.66,.18,'#936344');
+  m.sphere(x,3.34,z,.15,.15,.15,'#ffd16a');
+  for(let i=0;i<6;i++){const a=i*Math.PI/3;
+   m.sphere(x+Math.cos(a)*.34,3.34,z+Math.sin(a)*.34,.14,.12,.14,'#f4b5c5',7,4);}
+ }
+ if(w.lake){
+  const [x,z,rx,rz]=w.lake;
+  for(let i=0;i<12;i++){
+   const a=i*Math.PI/6,xx=x+Math.cos(a)*rx*.77,zz=z+Math.sin(a)*rz*.77;
+   m.disk(xx,.057,zz,.23,.17,'#70b979',10);
+   if(i%3===0)m.sphere(xx,.12,zz,.09,.10,.09,'#f5bdd1',7,4);
+  }
+  // A low boardwalk extends over the water while the shore remains walkable.
+  for(let i=0;i<7;i++)m.box(x-rx-.5+i*.24,.07,z,.22,.10,1.1,i%2?'#b78054':'#ca9466');
+ }
+ if(snow){
+  for(const [x,z] of w.houses){
+   m.box(x+.95,1.58,z+1.05,.12,.18,.10,'#ffd479');
+   m.cone(x+.95,1.76,z+1.05,.12,0,.10,'#627f94',6);
+  }
+  if(w.snowman){const [x,z]=w.snowman;
+   for(let i=0;i<3;i++)m.sphere(x,.36+i*.19,z+.39,.045,.045,.045,'#506879',7,4);
+   for(const dx of [-.11,.11])m.sphere(x+dx,1.03,z+.25,.04,.05,.04,'#405367',7,4);
+   m.cone(x,.94,z+.29,.06,0,.10,'#eb904a',6);
+  }
+ }
  for(const [x,z] of w.rocks){m.sphere(x,.22,z,.5,.34,.44,snow?'#b0c8d4':'#a9a58d');}
  if(w.snowman){const [x,z]=w.snowman;m.sphere(x,.45,z,.43,.45,.43,'#f4fbff');m.sphere(x,.99,z,.29,.29,.29,'#f4fbff');m.cone(x,1.22,z,.23,.19,.16,'#415970');}
  for(let i=0;i<85;i++){const x=1+rand()*22,z=1+rand()*16;
@@ -125,7 +163,7 @@ function staticMesh(w,id,friendHero){
    m.cone(x,.01,z,.035,.025,.17,'#5e994e',5);m.sphere(x,.20,z,.09,.075,.09,i%2?'#f3a1b4':'#ffdc87',6,4);
   }
  }
- m.friend(w.spawn[0]-1.5,w.spawn[1]-3.4,friendHero);
+ m.friend(w.spawn[0]+1.2,w.spawn[1]-2.8,friendHero);
  return m.v;
 }
 function createGLRenderer(canvas){
