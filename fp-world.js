@@ -28,3 +28,27 @@ export function fpVector(yaw,forward,side){
  const n=Math.max(1,Math.hypot(forward,side));forward/=n;side/=n;
  return [Math.sin(yaw)*forward+Math.cos(yaw)*side,-Math.cos(yaw)*forward+Math.sin(yaw)*side];
 }
+export const storyClues = {
+ meadow:['Daisy trail','Garden gate','Hilltop garden','Orchard path','East meadow'],
+ lake:['Reed bank','South shore','Lakeside trail','Water lookout','North shore'],
+ snow:['Snowy entrance','Village path','Cottage lane','Snowman square','Frosty ridge']
+};
+// Angles use the same convention as the camera, with north along negative Z.
+export function fpBearing(p,target,yaw){
+ const dx=target[0]-p[0],dz=target[1]-p[1];
+ const angle=Math.atan2(dx,-dz)-yaw;
+ return {distance:Math.hypot(dx,dz),angle:Math.atan2(Math.sin(angle),Math.cos(angle))};
+}
+export function fpTarget(w,p,got,selected=null){
+ const remaining=w.stars.flatMap((star,i)=>got.includes(i)?[]:[i]);
+ if(remaining.includes(selected))return selected;
+ return remaining.reduce((best,i)=>best===null||Math.hypot(w.stars[i][0]-p[0],w.stars[i][1]-p[1])<Math.hypot(w.stars[best][0]-p[0],w.stars[best][1]-p[1])?i:best,null);
+}
+export function fpStamina(value,dt,moving,sprint,exhausted=false){
+ const elapsed=Math.max(0,Math.min(.12,dt));
+ if(value<=0)exhausted=true;
+ if(value>=.25)exhausted=false;
+ const running=moving&&sprint&&!exhausted&&value>0;
+ const next=Math.max(0,Math.min(1,value+elapsed*(running?-.42:.25)));
+ return {running,value:next,exhausted:exhausted||next===0};
+}
