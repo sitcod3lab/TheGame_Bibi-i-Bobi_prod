@@ -1,0 +1,140 @@
+// Small WebGL renderer. All meshes and colors are generated locally.
+const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255);
+function mesh(){
+ const v=[];
+ function tri(a,b,c,col,shade=1){
+  const color=rgb(col).map(n=>Math.min(1,n*shade));
+  for(const p of [a,b,c])v.push(...p,...color);
+ }
+ function quad(a,b,c,d,col,s=1){tri(a,b,c,col,s);tri(a,c,d,col,s);}
+ function box(x,y,z,w,h,d,col){
+  const X=x-w/2,Z=z-d/2,A=x+w/2,B=z+d/2,Y=y+h;
+  quad([X,y,Z],[A,y,Z],[A,Y,Z],[X,Y,Z],col,.84);
+  quad([A,y,B],[X,y,B],[X,Y,B],[A,Y,B],col,.96);
+  quad([X,y,B],[X,y,Z],[X,Y,Z],[X,Y,B],col,.75);
+  quad([A,y,Z],[A,y,B],[A,Y,B],[A,Y,Z],col,.89);
+  quad([X,Y,Z],[A,Y,Z],[A,Y,B],[X,Y,B],col,1.07);
+ }
+ function cone(x,y,z,r,top,h,col,n=9){
+  for(let i=0;i<n;i++){
+   let a=i*2*Math.PI/n,b=(i+1)*2*Math.PI/n;
+   const p=[x+Math.cos(a)*r,y,z+Math.sin(a)*r],q=[x+Math.cos(b)*r,y,z+Math.sin(b)*r];
+   const s=[x+Math.cos(a)*top,y+h,z+Math.sin(a)*top],t=[x+Math.cos(b)*top,y+h,z+Math.sin(b)*top];
+   const l=.78+.22*(.5+.5*Math.cos(a-2.3));quad(p,q,t,s,col,l);
+   if(top>0)tri([x,y+h,z],s,t,col,1.04);
+  }
+ }
+ function sphere(x,y,z,rx,ry,rz,col,n=10,m=6){
+  const pt=(a,b)=>[x+rx*Math.cos(b)*Math.cos(a),y+ry*Math.sin(b),z+rz*Math.cos(b)*Math.sin(a)];
+  for(let j=0;j<m;j++)for(let i=0;i<n;i++){
+   const a=i*2*Math.PI/n,b=(i+1)*2*Math.PI/n,c=-Math.PI/2+j*Math.PI/m,d=-Math.PI/2+(j+1)*Math.PI/m;
+   quad(pt(a,c),pt(b,c),pt(b,d),pt(a,d),col,.78+.16*j/m+.1*(.5+.5*Math.cos(a-2.3)));
+  }
+ }
+ function disk(x,y,z,rx,rz,col,n=24){
+  for(let i=0;i<n;i++){const a=i*2*Math.PI/n,b=(i+1)*2*Math.PI/n;tri([x,y,z],[x+rx*Math.cos(a),y,z+rz*Math.sin(a)],[x+rx*Math.cos(b),y,z+rz*Math.sin(b)],col);}
+ }
+ function tree(x,z,snow){
+  disk(x,.018,z,.83,.64,snow?'#bbd4df':'#709e57');
+  box(x,0,z,.23,1.4,.23,'#96613f');
+  if(snow){
+   for(let k=0;k<3;k++){let y=.85+k*.73,r=1.05-k*.23;cone(x,y,z,r,0,1.45,'#398273');cone(x,y+.42,z,r*.70,0,1.03,'#e9f8ff');}
+  }else{
+   sphere(x,2,z,1.02,1.12,1.02,'#65ac50');
+   sphere(x-.63,1.85,z,.62,.73,.65,'#78b952');sphere(x+.58,1.87,z,.67,.77,.67,'#70b34f');
+   for(let i=0;i<5;i++){let a=i*1.25;sphere(x+.89*Math.cos(a),1.75+(i%2)*.4,z+.89*Math.sin(a),.13,.13,.13,'#ffc367',7,4);}
+  }
+ }
+ function house(x,z,snow){
+  disk(x,.02,z,1.7,1.45,'#a99d78');
+  box(x,0,z,2.3,1.75,2,'#efc88c');
+  // Roof ridge runs along Z.
+  const a=[x-1.37,1.7,z-1.22],b=[x,2.8,z-1.22],c=[x+1.37,1.7,z-1.22];
+  const d=[x-1.37,1.7,z+1.22],e=[x,2.8,z+1.22],f=[x+1.37,1.7,z+1.22];
+  const roof=snow?'#7b9fba':'#b95945';
+  quad(a,b,e,d,roof,.85);quad(b,c,f,e,roof,1.03);tri(a,c,b,'#e9bb7d');tri(d,f,e,'#e9bb7d');
+  if(snow){quad([a[0],a[1]+.08,a[2]],[b[0],b[1]+.08,b[2]],[e[0],e[1]+.08,e[2]],[d[0],d[1]+.08,d[2]],'#f4fbff');quad([b[0],b[1]+.08,b[2]],[c[0],c[1]+.08,c[2]],[f[0],f[1]+.08,f[2]],[e[0],e[1]+.08,e[2]],'#f4fbff');}
+  box(x,0,z+1.015,.55,1.12,.06,'#835238');box(x+.16,.55,z+1.06,.07,.07,.07,'#ffd47c');
+  for(const xx of [-.81,.81]){box(x+xx,.81,z+1.02,.43,.52,.07,'#856349');box(x+xx,.88,z+1.07,.32,.37,.06,'#8ad2dc');}
+  box(x+.72,2.05,z-.52,.24,.61,.27,'#a4674e');
+ }
+ function star(x,y,z,yaw=0){
+  const ring=[];for(let i=0;i<10;i++){let a=Math.PI/2+i*Math.PI/5,r=i%2?.19:.42;ring.push([x+Math.cos(a)*r*Math.cos(yaw),y+Math.sin(a)*r,z+Math.cos(a)*r*Math.sin(yaw)]);}
+  for(let i=0;i<10;i++){tri([x,y,z+.15],ring[i],ring[(i+1)%10],'#ffcb53',1);tri([x,y,z-.15],ring[(i+1)%10],ring[i],'#eaa638',.95);}
+ }
+ function friend(x,z,hero){
+  const h={bibi:['#773b27','#f16b79'],bobi:['#342333','#388bd0'],gogo:['#69452c','#42a991']}[hero]||['#773b27','#f16b79'];
+  disk(x,.03,z,.38,.3,'#68844e');box(x-.13,.05,z,.16,.55,.2,'#35475c');box(x+.13,.05,z,.16,.55,.2,'#35475c');
+  box(x,.56,z,.53,.57,.32,h[1]);box(x-.36,.58,z,.17,.47,.19,h[1]);box(x+.36,.58,z,.17,.47,.19,h[1]);
+  sphere(x,1.4,z,.39,.43,.36,h[0]);sphere(x,1.37,z+.10,.31,.32,.27,'#ffca96');
+  sphere(x-.12,1.4,z+.34,.045,.065,.04,'#273341',7,4);sphere(x+.12,1.4,z+.34,.045,.065,.04,'#273341',7,4);
+  if(hero==='bibi'){sphere(x-.39,1.4,z,.16,.22,.18,h[0]);sphere(x+.39,1.4,z,.16,.22,.18,h[0]);}
+  if(hero==='gogo')cone(x,1.72,z,.32,.23,.13,h[1]);
+ }
+ return {v,tri,quad,box,cone,sphere,disk,tree,house,star,friend};
+}
+function staticMesh(w,id,friendHero){
+ const m=mesh(),snow=id==='snow';
+ m.quad([0,0,0],[24,0,0],[24,0,18],[0,0,18],w.ground);
+ let seed=7821;const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
+ for(let i=0;i<290;i++){const x=rand()*24,z=rand()*18;
+  m.disk(x,.008,z,.035+rand()*.09,.025+rand()*.07,snow?'#f4fbff':'#80b75d',5);
+ }
+ // A broad winding trail, built from joined strips.
+ // Trail runs east to west, with a gentle bend.
+ const trailZ=x=>14-3.2*Math.sin(x*Math.PI/24);
+ for(let x=0;x<24;x+=.5){const a=trailZ(x),b=trailZ(x+.5);
+  m.quad([x,.018,a-1],[x+.5,.018,b-1],[x+.5,.018,b+1],[x,.018,a+1],w.path);
+ }
+ if(w.lake){const [x,z,rx,rz]=w.lake;m.disk(x,.035,z,rx+.18,rz+.18,'#d5bb80');m.disk(x,.045,z,rx,rz,'#55a9c7');
+  for(let i=0;i<50;i++){let a=rand()*2-1,b=rand()*2-1;if(a*a+b*b<.8)m.disk(x+a*rx,.05,z+b*rz,.20,.025,'#9bd9df',6);}
+ }
+ // Boundary walls and fence posts.
+ const wall=snow?'#b8d1dc':'#8eaa69';
+ m.box(12,0,.28,24,.65,.55,wall);m.box(12,0,17.72,24,.65,.55,wall);
+ m.box(.28,0,9,.55,.65,18,wall);m.box(23.72,0,9,.55,.65,18,wall);
+ for(let x=1;x<24;x+=2){m.box(x,0,.28,.17,1,.17,snow?'#e7f6fc':'#986e48');}
+ // Distant mountain silhouettes outside the playable boundary.
+ for(let i=0;i<28;i++){const a=i*Math.PI*2/28,x=12+Math.cos(a)*32,z=9+Math.sin(a)*32;
+  m.cone(x,-2,z,4+rand()*4,0,6+rand()*8,snow?'#a3bfd4':'#86b8a3',7);
+ }
+ for(const [x,z] of w.trees)m.tree(x,z,snow);
+ for(const [x,z] of w.houses)m.house(x,z,snow);
+ for(const [x,z] of w.rocks){m.sphere(x,.22,z,.5,.34,.44,snow?'#b0c8d4':'#a9a58d');}
+ if(w.snowman){const [x,z]=w.snowman;m.sphere(x,.45,z,.43,.45,.43,'#f4fbff');m.sphere(x,.99,z,.29,.29,.29,'#f4fbff');m.cone(x,1.22,z,.23,.19,.16,'#415970');}
+ for(let i=0;i<85;i++){const x=1+rand()*22,z=1+rand()*16;
+  if(!snow&&!w.lake&&i%2===0||id==='lake'&&i%3===0){
+   if(w.lake&&((x-w.lake[0])/w.lake[2])**2+((z-w.lake[1])/w.lake[3])**2<1)continue;
+   m.cone(x,.01,z,.035,.025,.17,'#5e994e',5);m.sphere(x,.20,z,.09,.075,.09,i%2?'#f3a1b4':'#ffdc87',6,4);
+  }
+ }
+ m.friend(w.spawn[0]+1.5,w.spawn[1]-2,friendHero);
+ return m.v;
+}
+export function createRenderer(canvas){
+ const gl=canvas.getContext('webgl',{alpha:true,antialias:true});if(!gl)throw Error('WebGL is unavailable on this device.');
+ function shader(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s;}
+ const prog=gl.createProgram();
+ gl.attachShader(prog,shader(gl.VERTEX_SHADER,`attribute vec3 pos;attribute vec3 color;uniform vec3 eye,forward,right,up;uniform float aspect;varying vec3 col;varying float depth;
+ void main(){vec3 d=pos-eye;float z=dot(d,forward);float f=1.65;gl_Position=vec4(dot(d,right)*f/aspect,dot(d,up)*f,z*1.002-0.1001,z);col=color;depth=z;}`));
+ gl.attachShader(prog,shader(gl.FRAGMENT_SHADER,`precision mediump float;varying vec3 col;varying float depth;uniform vec3 sky;
+ void main(){float fog=clamp((depth-19.0)/28.0,0.0,0.78);gl_FragColor=vec4(mix(col,sky,fog),1.0);}`));
+ gl.linkProgram(prog);if(!gl.getProgramParameter(prog,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(prog));
+ const loc=Object.fromEntries(['eye','forward','right','up','aspect','sky'].map(n=>[n,gl.getUniformLocation(prog,n)]));
+ const pos=gl.getAttribLocation(prog,'pos'),color=gl.getAttribLocation(prog,'color');
+ const fixed=gl.createBuffer(),dynamic=gl.createBuffer();let count=0,sky=[.7,.87,.94];
+ function setWorld(w,id,friendHero){const v=staticMesh(w,id,friendHero);count=v.length/6;sky=rgb(w.sky);gl.bindBuffer(gl.ARRAY_BUFFER,fixed);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(v),gl.STATIC_DRAW);}
+ function drawBuffer(buf,n){gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.enableVertexAttribArray(pos);gl.vertexAttribPointer(pos,3,gl.FLOAT,false,24,0);gl.enableVertexAttribArray(color);gl.vertexAttribPointer(color,3,gl.FLOAT,false,24,12);gl.drawArrays(gl.TRIANGLES,0,n);}
+ function render(state){
+  const {x,z,yaw,pitch,world,got,time,friendHero}=state;
+  const ratio=Math.min(2,window.devicePixelRatio||1),width=Math.max(1,Math.round(canvas.clientWidth*ratio)),height=Math.max(1,Math.round(canvas.clientHeight*ratio));
+  if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height;}
+  gl.viewport(0,0,width,height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.useProgram(prog);
+  const sy=Math.sin(yaw),cy=Math.cos(yaw),sp=Math.sin(pitch),cp=Math.cos(pitch);
+  gl.uniform3f(loc.eye,x,1.48,z);gl.uniform3f(loc.forward,sy*cp,sp,-cy*cp);gl.uniform3f(loc.right,cy,0,sy);gl.uniform3f(loc.up,-sy*sp,cp,cy*sp);
+  gl.uniform1f(loc.aspect,width/height);gl.uniform3f(loc.sky,...sky);drawBuffer(fixed,count);
+  const m=mesh();world.stars.forEach(([a,b],i)=>{if(!got.includes(i))m.star(a,1.05+Math.sin(time*2+i)*.12,b,yaw);});
+  gl.bindBuffer(gl.ARRAY_BUFFER,dynamic);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(m.v),gl.DYNAMIC_DRAW);drawBuffer(dynamic,m.v.length/6);
+ }
+ return {setWorld,render,dispose(){gl.deleteBuffer(fixed);gl.deleteBuffer(dynamic);gl.deleteProgram(prog);}};
+}
