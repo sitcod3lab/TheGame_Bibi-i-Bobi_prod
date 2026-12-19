@@ -111,7 +111,7 @@ function staticMesh(w,id,friendHero){
  m.friend(w.spawn[0]+1.5,w.spawn[1]-2,friendHero);
  return m.v;
 }
-export function createRenderer(canvas){
+function createGLRenderer(canvas){
  const gl=canvas.getContext('webgl',{alpha:true,antialias:true});if(!gl)throw Error('WebGL is unavailable on this device.');
  function shader(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s;}
  const prog=gl.createProgram();
@@ -137,4 +137,65 @@ export function createRenderer(canvas){
   gl.bindBuffer(gl.ARRAY_BUFFER,dynamic);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(m.v),gl.DYNAMIC_DRAW);drawBuffer(dynamic,m.v.length/6);
  }
  return {setWorld,render,dispose(){gl.deleteBuffer(fixed);gl.deleteBuffer(dynamic);gl.deleteProgram(prog);}};
+}
+
+// Canvas 2D fallback for browsers without a working WebGL context.
+function triangles(vertices){
+ const list=[];
+ for(let i=0;i<vertices.length;i+=18){
+  const a=vertices.slice(i,i+3),b=vertices.slice(i+6,i+9),c=vertices.slice(i+12,i+15);
+  const color='rgb('+vertices.slice(i+3,i+6).map(v=>Math.round(v*255)).join(',')+')';
+  list.push({points:[a,b,c],color,flat:Math.max(a[1],b[1],c[1])<.065});
+ }
+ return list;
+}
+function createSoftwareRenderer(canvas){
+ const ctx=canvas.getContext('2d');if(!ctx)throw Error('Canvas rendering unavailable');
+ let fixed=[],lastTime=-1,lastView='';
+ function setWorld(w,id,hero){fixed=triangles(staticMesh(w,id,hero));lastView='';}
+ function render(state){
+  const {x,z,yaw,pitch,world,got,time}=state;
+  const w=Math.max(1,Math.round(canvas.clientWidth)),h=Math.max(1,Math.round(canvas.clientHeight));
+  if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;lastView='';}
+  const signature=[x.toFixed(3),z.toFixed(3),yaw.toFixed(3),pitch.toFixed(3),got.join(','),w,h].join('|');
+  if(signature===lastView&&time-lastTime<.16)return;
+  if(signature!==lastView&&lastView&&time-lastTime<1/30)return;
+  lastTime=time;lastView=signature;
+  const sy=Math.sin(yaw),cy=Math.cos(yaw),sp=Math.sin(pitch),cp=Math.cos(pitch);
+  const right=[cy,0,sy],up=[-sy*sp,cp,cy*sp],forward=[sy*cp,sp,-cy*cp];
+  const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+  const project=p=>{const d=[p[0]-x,p[1]-1.48,p[2]-z];return [dot(d,right),dot(d,up),dot(d,forward)];};
+  const near=.09,f=h*1.65/2,items=[];
+  const dyn=mesh();world.stars.forEach(([a,b],i)=>{if(!got.includes(i))dyn.star(a,1.05+Math.sin(time*2+i)*.12,b,yaw);});
+  function add(t){
+   let p=t.points.map(project);
+   if(p.every(v=>v[2]<near)||p.every(v=>v[2]>60))return;
+   const clipped=[];
+   for(let i=0;i<3;i++){
+    const a=p[i],b=p[(i+1)%3],ina=a[2]>=near,inb=b[2]>=near;
+    if(ina)clipped.push(a);
+    if(ina!==inb){const t=(near-a[2])/(b[2]-a[2]);clipped.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,near]);}
+   }
+   if(clipped.length<3)return;
+   const pts=clipped.map(([a,b,c])=>[w/2+a*f/c,h/2-b*f/c]);
+   if(pts.every(v=>v[0]<0)||pts.every(v=>v[0]>w)||pts.every(v=>v[1]<0)||pts.every(v=>v[1]>h))return;
+   items.push({pts,color:t.color,flat:t.flat,depth:clipped.reduce((n,v)=>n+v[2],0)/clipped.length});
+  }
+  fixed.forEach(add);triangles(dyn.v).forEach(add);
+  items.sort((a,b)=>Number(b.flat)-Number(a.flat)||b.depth-a.depth);
+  ctx.clearRect(0,0,w,h);
+  for(const {pts,color} of items){
+   ctx.beginPath();ctx.moveTo(...pts[0]);for(let i=1;i<pts.length;i++)ctx.lineTo(...pts[i]);ctx.closePath();
+   ctx.fillStyle=color;ctx.fill();ctx.strokeStyle=color;ctx.lineWidth=.6;ctx.stroke();
+  }
+ }
+ return {canvas,setWorld,render,dispose(){fixed=[];}};
+}
+export function createRenderer(canvas){
+ try{return createGLRenderer(canvas);}
+ catch{
+  // A failed shader may already have claimed the original canvas.
+  if(!canvas.getContext('2d')){const replacement=canvas.cloneNode(false);canvas.replaceWith(replacement);canvas=replacement;}
+  return createSoftwareRenderer(canvas);
+ }
 }

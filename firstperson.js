@@ -1,7 +1,7 @@
 import {fpWorlds,fpCanStand,fpMove,fpNearby,fpVector} from './fp-world.js';
 import {createRenderer} from './fp-render.js';
 export function createFirstPerson(canvas,mini,{getCollected,onCollect,onStatus}){
- const renderer=createRenderer(canvas),mapCtx=mini.getContext('2d');
+ const renderer=createRenderer(canvas),mapCtx=mini.getContext('2d');canvas=renderer.canvas||canvas;
  let status='';
  let world=fpWorlds.meadow,id='meadow',friendHero='bobi',p=[...world.spawn],yaw=0,pitch=0,time=0,active=false;
  const keys=new Set(),held=new Set();let drag=null;
