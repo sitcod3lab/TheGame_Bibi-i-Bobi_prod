@@ -161,7 +161,7 @@ function backdrop(){
  if(!img){img=document.createElement('canvas');img.width=WORLD.width;img.height=WORLD.height;const previous=ctx;ctx=img.getContext('2d');ground();ctx=previous;backgrounds.set(map.id,img);}
  ctx.drawImage(img,0,0);
 }
-function frame(t){const dt=last?Math.min((t-last)/1000,.035):0;last=t;if(firstActive){fp?.tick(dt);}else{update(dt);backdrop();scenery();}requestAnimationFrame(frame);}
+function frame(t){const dt=last?Math.min((t-last)/1000,.12):0;last=t;if(firstActive){fp?.tick(dt);}else{update(Math.min(dt,.035));backdrop();scenery();}requestAnimationFrame(frame);}
 function refreshCount(){$('#count').textContent=(saved.collected[map.id]||[]).length+' / '+map.stars.length;}
 function refresh(){
  $('#mapname').textContent=map.name;$('#subtitle').textContent=map.subtitle;refreshCount();

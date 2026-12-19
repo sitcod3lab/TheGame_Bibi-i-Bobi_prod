@@ -46,7 +46,7 @@ export function createFirstPerson(canvas,mini,{getCollected,onCollect,onStatus})
   c.save();c.translate(p[0]*sx,p[1]*sz);c.rotate(yaw);c.fillStyle='#fff';c.beginPath();c.moveTo(0,-8);c.lineTo(5,5);c.lineTo(-5,5);c.closePath();c.fill();c.restore();
  }
  function tick(dt){
-  if(!active)return;dt=Math.min(.035,Math.max(0,dt));time+=dt;
+  if(!active)return;dt=Math.min(.12,Math.max(0,dt));time+=dt;
   const has=k=>keys.has(k)||held.has(k);
   yaw+=((has('e')||has('ArrowRight')?1:0)-(has('q')||has('ArrowLeft')?1:0))*dt*1.8;
   const f=(has('w')||has('ArrowUp')?1:0)-(has('s')||has('ArrowDown')?1:0);
