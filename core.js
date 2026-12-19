@@ -1,6 +1,6 @@
 export const WORLD = {width:1200,height:720};
 export const heroes = [
- {id:'bibi',name:'Bibi',hair:'#773b27',light:'#c46d3e',shirt:'#f16b79',trim:'#ffe493',skin:'#ffcf9c',style:'pigtails'},
+ {id:'bibi',name:'Bibi',hair:'#292437',light:'#51445c',shirt:'#f16b79',trim:'#ffe493',skin:'#ffcf9c',style:'pigtails'},
  {id:'bobi',name:'Bobi',hair:'#342333',light:'#684259',shirt:'#388bd0',trim:'#ffce66',skin:'#efb988',style:'tuft'},
  {id:'gogo',name:'Gogo',hair:'#69452c',light:'#ae7850',shirt:'#42a991',trim:'#ffe29a',skin:'#f5bd8c',style:'cap'}
 ];
