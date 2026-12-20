@@ -191,6 +191,7 @@ $('#reset').onclick=()=>{if(eggActive){egg.respawn();return;}fp?.setWorld(map.id
 function leaveEgg(){
  if(!eggActive)return;eggActive=false;egg.setActive(false);
  $('#eggview').hidden=true;$('#egg-panel').hidden=true;$('#eggmode').setAttribute('aria-pressed','false');
+ $('#topmode').setAttribute('aria-pressed',String(!firstActive));$('#fpmode').setAttribute('aria-pressed',String(firstActive));
  canvas.hidden=firstActive;$('#fpview').hidden=!firstActive;$('#lock').hidden=!firstActive;$('#fp-tools').hidden=!firstActive;
  $('#reset').textContent='Restart world';refresh();
 }
