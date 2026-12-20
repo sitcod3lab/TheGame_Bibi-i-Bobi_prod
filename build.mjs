@@ -6,7 +6,10 @@ const moduleBlock=(file,name,names,pre='')=>`const ${name}=(()=>{\n${pre}\n${noE
 const modules=moduleBlock('fp-world.js','FPWorld',['fpWorlds','fpCanStand','fpMove','fpNearby','fpVector','storyClues','fpBearing','fpTarget','fpStamina'])
  +moduleBlock('fp-render.js','FPRender',['createRenderer'])
  +moduleBlock('firstperson.js','FPMode',['createFirstPerson'],'const {fpWorlds,fpCanStand,fpMove,fpNearby,fpVector,storyClues,fpBearing,fpTarget,fpStamina}=FPWorld;const {createRenderer}=FPRender;')
- +'const {createFirstPerson}=FPMode;\n';
+ +'const {createFirstPerson}=FPMode;\n'
+ +moduleBlock('egg-core.js','EggCore',['eggCourses','eggThemes','eggKinds','eggSpawn','eggStep','eggNear','eggReadSave','eggPickup','eggDeliver','eggAdvance','eggUpgrade'])
+ +moduleBlock('egg-adventure.js','EggMode',['createEggAdventure'],'const {eggCourses,eggThemes,eggKinds,eggSpawn,eggStep,eggNear,eggReadSave,eggPickup,eggDeliver,eggAdvance,eggUpgrade}=EggCore;const {createRenderer}=FPRender;')
+ +'const {createEggAdventure}=EggMode;\n';
 const js=noExports(read('core.js'))+'\n'+modules+noImports(read('game.js'));
 const html=read('index.html').replace('<link rel="stylesheet" href="./style.css">','<style>'+read('style.css')+'</style>').replace('<script type="module" src="./game.js"></script>','<script type="module">\n'+js+'\n</script>');
 mkdirSync('dist',{recursive:true});writeFileSync('dist/index.html',html);

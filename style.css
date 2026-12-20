@@ -15,3 +15,26 @@
 #energy{width:65px;height:9px;accent-color:#247d6c}
 @media(pointer:coarse){.fp-pad{grid-template-columns:repeat(3,42px);gap:4px}.fp-pad button{width:42px;height:42px}}
 @media(max-width:600px){.fp-guide{top:5px;right:5px;padding:4px 6px;font-size:10px}.fp-hud{max-width:42%}}
+#eggview{position:relative;background:radial-gradient(ellipse at 76% 17%,#fff4c2 0 3%,transparent 4%),linear-gradient(#8bcde9,#e2f1f1);aspect-ratio:5/3;overflow:hidden}
+#eggworld{width:100%;height:100%;touch-action:none;cursor:crosshair}
+.egg-hud,.egg-guide{position:absolute;top:12px;background:#203343e8;color:#fff;border:1px solid #ffffff40;border-radius:12px;padding:8px 12px;pointer-events:none;display:grid;gap:2px}
+.egg-hud{left:12px}.egg-hud span,.egg-guide{font-size:12px;color:#ffe4a4}.egg-guide{right:12px;display:flex;align-items:center;gap:8px;font-weight:700}
+#egg-arrow{display:inline-block;color:#ffdb81}.egg-cross{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);color:white;font-size:36px;pointer-events:none}
+#egg-panel{padding:15px 18px;background:#fffaf0;border-top:1px solid #d9d2bf}
+.egg-actions,.egg-shop{display:flex;flex-wrap:wrap;gap:7px;align-items:center}.egg-primary{background:#247d6c;color:white;border:0;padding:9px 15px;border-radius:10px;font-weight:750;cursor:pointer}
+#egg-prompt{font-size:14px;color:#4c6269;margin:8px 0 15px}
+.egg-base{display:flex;justify-content:space-between;gap:15px;align-items:center;border-top:1px solid #ded5c2;padding-top:13px}.egg-base h2{font-size:21px;margin:3px 0}.egg-base p{font-size:13px;margin:4px 0}.egg-base small{color:#576b70}.egg-wallet{display:block;margin-bottom:7px;color:#765422}
+button:disabled{opacity:.48;cursor:default}.egg-touch{display:none;gap:5px;margin-top:10px;flex-wrap:wrap}.egg-touch button{min-width:42px;height:42px;border:1px solid #a8b4a9;background:#e4f3e8;border-radius:9px;color:#203343;font-weight:700;touch-action:none}
+@media(pointer:coarse){.egg-touch{display:flex}#egg-lock{display:none}}@media(max-width:650px){.egg-base{align-items:flex-start;flex-direction:column}.egg-hud,.egg-guide{top:5px;padding:4px 6px;font-size:10px}.egg-hud{left:5px}.egg-guide{right:5px}.modebar{flex-wrap:wrap}.gamefoot{flex-wrap:wrap}}
+@media(pointer:coarse){
+ .egg-touch{display:block;position:absolute;inset:0;margin:0;pointer-events:none}
+ .egg-touch button{position:absolute;pointer-events:auto;background:#203343c9;color:white;border:1px solid #ffffff88;width:38px;min-width:38px;height:38px;border-radius:10px}
+ .egg-touch [data-egg-key=forward]{left:48px;bottom:51px}
+ .egg-touch [data-egg-key=left]{left:6px;bottom:9px}
+ .egg-touch [data-egg-key=back]{left:48px;bottom:9px}
+ .egg-touch [data-egg-key=right]{left:90px;bottom:9px}
+ .egg-touch [data-egg-key=turnL]{right:94px;bottom:9px}
+ .egg-touch [data-egg-key=turnR]{right:52px;bottom:9px}
+ .egg-touch [data-egg-key=jump]{right:6px;bottom:51px;width:48px}
+ .egg-touch [data-egg-key=interact]{right:6px;bottom:9px;width:42px}
+}

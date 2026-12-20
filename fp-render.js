@@ -99,7 +99,66 @@ function mesh(){
  }
  return {v,tri,quad,box,cone,sphere,disk,tree,house,star,friend};
 }
+function eggObject(m,x,y,z,color,scale=1){
+ m.sphere(x,y+.33*scale,z,.23*scale,.34*scale,.23*scale,color,12,8);
+ for(let i=0;i<5;i++){const a=i*Math.PI*2/5;
+  m.sphere(x+Math.cos(a)*.205*scale,y+(.27+(i%2)*.13)*scale,z+Math.sin(a)*.205*scale,.06*scale,.065*scale,.06*scale,'#fff0ae',7,4);}
+}
+function eggPet(m,x,y,z,kind){
+ const colors=['#f18cb1','#65c8e5','#ae94ed'],c=colors[kind];
+ m.sphere(x,y+.25,z,.27,.23,.24,c,10,6);
+ for(const side of [-1,1]){
+  m.sphere(x+side*.13,y+.3,z+.19,.065,.08,.06,'#26394a',8,4);
+  m.cone(x+side*.16,y+.42,z,.09,0,.19,c,7);
+ }
+ m.sphere(x,y+.18,z+.23,.09,.055,.055,'#fff0c0',8,4);
+}
+function eggStatic(w,hero){
+ const m=mesh(),t=w.theme;
+ for(const p of w.platforms){
+  m.box(p.x,p.y-.31,p.z,p.w+.08,.19,p.d+.08,t.trim);
+  m.box(p.x,p.y-.13,p.z,p.w,.13,p.d,t.top);
+  m.box(p.x,p.y-1.02,p.z,p.w*.93,.73,p.d*.93,t.side);
+  m.cone(p.x,p.y-1.95,p.z,.35,Math.min(p.w,p.d)*.5,.95,t.side,5);
+  if(p.checkpoint){
+   m.cone(p.x-p.w/2+.18,p.y,p.z,.07,.07,1.3,'#936344',7);
+   m.box(p.x-p.w/2+.43,p.y+1.02,p.z,.53,.28,.06,'#ffe18a');
+  }
+  if(p.nest!==null){
+   m.disk(p.x,p.y+.012,p.z,.66,.58,'#a97943',18);
+   m.cone(p.x,p.y+.02,p.z,.55,.46,.12,'#cf9b59',16);
+  }
+ }
+ const p=w.platforms[0];
+ m.disk(p.x,p.y+.012,p.z,1.15,1.05,'#f4d588',24);
+ // Home arch sits behind the landing area.
+ for(const dx of [-1.45,1.45]){
+  m.box(p.x+dx,p.y,p.z+.95,.18,2.15,.2,'#ad7751');
+  m.sphere(p.x+dx,p.y+2.18,p.z+.95,.18,.18,.18,'#ffe298',8,5);
+ }
+ m.box(p.x,p.y+2.05,p.z+.95,3.1,.23,.23,'#e6ad62');
+ m.friend(p.x-1.15,p.z+.2,hero);
+ // Distant floating scenery and clouds establish depth.
+ for(let i=0;i<24;i++){
+  const a=i*Math.PI*2/24,x=12+Math.cos(a)*30,z=9+Math.sin(a)*30;
+  m.cone(x,-5,z,1,3+(i%3),5+(i%4)*1.2,t.side,7);
+  if(i%2===0)m.sphere(x,5+(i%3),z,2,.45,1,'#f0f8fb',8,4);
+ }
+ return m.v;
+}
+function dynamicScene(w,got,time,yaw,state){
+ const m=mesh();
+ if(w.kind==='eggtrail'){
+  const delivered=state?.delivered||[],carry=state?.carry;
+  for(const p of w.platforms)if(p.nest!==null&&!delivered.includes(p.nest)&&!(carry&&carry.world===w.id&&carry.kind===p.nest))
+   eggObject(m,p.x,p.y+.12,p.z,[w.theme.egg,'#ffd579','#9de0d6'][p.nest]);
+  const home=w.platforms[0];
+  (state?.pets||[]).forEach((n,i)=>{if(n>0)eggPet(m,home.x-.75+i*.75,home.y,home.z-.95,i);});
+ }else w.stars.forEach(([a,b],i)=>{if(!got.includes(i))m.star(a,1.05+Math.sin(time*2+i)*.12,b,yaw);});
+ return m.v;
+}
 function staticMesh(w,id,friendHero){
+ if(w.kind==='eggtrail')return eggStatic(w,friendHero);
  const m=mesh(),snow=id==='snow';
  m.quad([0,0,0],[24,0,0],[24,0,18],[0,0,18],w.ground);
  let seed=7821;const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
@@ -186,10 +245,10 @@ function createGLRenderer(canvas){
   if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height;}
   gl.viewport(0,0,width,height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.useProgram(prog);
   const sy=Math.sin(yaw),cy=Math.cos(yaw),sp=Math.sin(pitch),cp=Math.cos(pitch);
-  gl.uniform3f(loc.eye,x,1.48,z);gl.uniform3f(loc.forward,sy*cp,sp,-cy*cp);gl.uniform3f(loc.right,cy,0,sy);gl.uniform3f(loc.up,-sy*sp,cp,cy*sp);
+  gl.uniform3f(loc.eye,x,state.eyeY??1.48,z);gl.uniform3f(loc.forward,sy*cp,sp,-cy*cp);gl.uniform3f(loc.right,cy,0,sy);gl.uniform3f(loc.up,-sy*sp,cp,cy*sp);
   gl.uniform1f(loc.aspect,width/height);gl.uniform3f(loc.sky,...sky);drawBuffer(fixed,count);
-  const m=mesh();world.stars.forEach(([a,b],i)=>{if(!got.includes(i))m.star(a,1.05+Math.sin(time*2+i)*.12,b,yaw);});
-  gl.bindBuffer(gl.ARRAY_BUFFER,dynamic);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(m.v),gl.DYNAMIC_DRAW);drawBuffer(dynamic,m.v.length/6);
+  const v=dynamicScene(world,got,time,yaw,state.eggState);
+  gl.bindBuffer(gl.ARRAY_BUFFER,dynamic);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(v),gl.DYNAMIC_DRAW);drawBuffer(dynamic,v.length/6);
  }
  return {setWorld,render,dispose(){gl.deleteBuffer(fixed);gl.deleteBuffer(dynamic);gl.deleteProgram(prog);}};
 }
@@ -214,14 +273,14 @@ function createSoftwareRenderer(canvas){
   const scale=Math.min(1,800/Math.max(1,canvas.clientWidth));
   const w=Math.max(1,Math.round(canvas.clientWidth*scale)),h=Math.max(1,Math.round(canvas.clientHeight*scale));
   if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;lastView='';}
-  const signature=[x.toFixed(3),z.toFixed(3),yaw.toFixed(3),pitch.toFixed(3),got.join(','),w,h].join('|');
+  const signature=[x.toFixed(3),z.toFixed(3),state.eyeY,yaw.toFixed(3),pitch.toFixed(3),got.join(','),JSON.stringify(state.eggState||null),w,h].join('|');
   if(signature===lastView&&time-lastTime<.2)return;
   if(signature!==lastView&&lastView&&time-lastTime<1/24)return;
   lastTime=time;lastView=signature;
   const sy=Math.sin(yaw),cy=Math.cos(yaw),sp=Math.sin(pitch),cp=Math.cos(pitch);
   const right=[cy,0,sy],up=[-sy*sp,cp,cy*sp],forward=[sy*cp,sp,-cy*cp];
   const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
-  const project=p=>{const d=[p[0]-x,p[1]-1.48,p[2]-z];return [dot(d,right),dot(d,up),dot(d,forward)];};
+  const project=p=>{const d=[p[0]-x,p[1]-(state.eyeY??1.48),p[2]-z];return [dot(d,right),dot(d,up),dot(d,forward)];};
   const near=.09,f=h*1.65/2;
   const image=ctx.createImageData(w,h),pixels=new Uint32Array(image.data.buffer),depth=new Float32Array(w*h);
   function raster(a,b,c,color){
@@ -252,8 +311,7 @@ function createSoftwareRenderer(canvas){
    for(let i=1;i+1<pts.length;i++)raster(pts[0],pts[i],pts[i+1],t.color);
   }
   fixed.forEach(add);
-  const dyn=mesh();world.stars.forEach(([a,b],i)=>{if(!got.includes(i))dyn.star(a,1.05+Math.sin(time*2+i)*.12,b,yaw);});
-  triangles(dyn.v).forEach(add);ctx.putImageData(image,0,0);
+  triangles(dynamicScene(world,got,time,yaw,state.eggState)).forEach(add);ctx.putImageData(image,0,0);
  }
  return {canvas,setWorld,render,dispose(){fixed=[];}};
 }

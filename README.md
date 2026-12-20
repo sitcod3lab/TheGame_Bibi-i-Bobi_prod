@@ -58,3 +58,11 @@ The landmark guide in first-person view points toward an uncollected story star.
 Hold **Shift** while moving to sprint. On touch devices, toggle **Sprint** below the game. Energy recovers while walking or resting and sprinting resumes after partial recovery. Changing companions preserves your first-person position.
 
 The meadow, lake and snowy village have distinct decorative landmarks. The character meshes and locations are original interpretations. Official character artwork and exact scene reproductions require permission from the rights holder.
+
+## Egg Trail
+
+The default mode is a first-person platform adventure inspired by the nest-to-home loop of [Obby: Steal an Egg](https://www.crazygames.com/game/obby-steal-an-egg). The game uses original procedural art and the existing Bibi, Bobi and Gogo interpretations. It does not include official cartoon models or the reference game's assets.
+
+Move with WASD, jump with Space, and press E near a nest or the home arch to collect or deliver an egg. Drag to look, or use the left and right arrows to turn. Touch controls appear on touch devices. The guide points to the nearest nest or home. Checkpoints restore your position after a fall.
+
+Deliver eggs to earn coins and incubate one of three companion types. Pets earn coins every ten seconds of active Egg Trail play. Spend coins on faster incubation or increased pet income. Complete all three nests to start another round. Egg Trail has its own local save; existing exploration progress is preserved. Incubation uses real time and can finish while the page is closed. This is a single-player game.

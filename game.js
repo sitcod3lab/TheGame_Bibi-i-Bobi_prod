@@ -1,11 +1,12 @@
 import {WORLD,heroes,maps,canStand,move,direction,nearbyStars,parseSave} from './core.js';
 import {createFirstPerson} from './firstperson.js';
+import {createEggAdventure} from './egg-adventure.js';
 const canvas=document.querySelector('#world');let ctx=canvas.getContext('2d');
 const $=s=>document.querySelector(s);
 const key='bibi-adventure-v1';
 let saved;try{saved=parseSave(localStorage.getItem(key));}catch{saved=parseSave(null);}
 let map=maps.find(m=>m.id===saved.map),hero=heroes.find(h=>h.id===saved.hero);
-let firstActive=false,fp=null;
+let firstActive=false,fp=null,eggActive=false,egg=null;
 let pos={x:map.spawn[0],y:map.spawn[1]},target=null,keys=new Set(),last=0,face=1,walking=false,toastTimer;
 function save(){try{localStorage.setItem(key,JSON.stringify(saved));}catch{}}
 function toast(s){const el=$('#toast');el.textContent=s;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),2300);}
@@ -161,30 +162,52 @@ function backdrop(){
  if(!img){img=document.createElement('canvas');img.width=WORLD.width;img.height=WORLD.height;const previous=ctx;ctx=img.getContext('2d');ground();ctx=previous;backgrounds.set(map.id,img);}
  ctx.drawImage(img,0,0);
 }
-function frame(t){const dt=last?Math.min((t-last)/1000,.12):0;last=t;if(firstActive){fp?.tick(dt);}else{update(Math.min(dt,.035));backdrop();scenery();}requestAnimationFrame(frame);}
+function frame(t){const dt=last?Math.min((t-last)/1000,.12):0;last=t;if(eggActive){egg?.tick(dt);}else if(firstActive){fp?.tick(dt);}else{update(Math.min(dt,.035));backdrop();scenery();}requestAnimationFrame(frame);}
 function refreshCount(){$('#count').textContent=(saved.collected[map.id]||[]).length+' / '+map.stars.length;}
 function refresh(){
- $('#mapname').textContent=map.name;$('#subtitle').textContent=map.subtitle;refreshCount();
+ $('.counter').hidden=eggActive;
+ $('#mapname').textContent=eggActive?eggThemesForUI[map.id]:map.name;$('#subtitle').textContent=eggActive?'Egg course':map.subtitle;refreshCount();
  document.querySelectorAll('[data-hero]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.hero===hero.id)));
  document.querySelectorAll('[data-map]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.map===map.id)));
 }
-function travel(m){map=m;saved.map=m.id;pos={x:m.spawn[0],y:m.spawn[1]};target=null;keys.clear();fp?.setWorld(m.id,hero.id);save();refresh();(firstActive?$('#fpworld'):canvas).focus();toast(m.name);}
+const eggThemesForUI={meadow:'Daisy Gardens',lake:'Crystal Crossing',snow:'Frosty Peaks'};
+function travel(m){
+ if(eggActive&&!egg.setCourse(m.id,hero.id)){toast('Deliver your carried egg before changing courses.');return;}
+ map=m;saved.map=m.id;pos={x:m.spawn[0],y:m.spawn[1]};target=null;keys.clear();fp?.setWorld(m.id,hero.id);save();refresh();(eggActive?$('#eggworld'):firstActive?$('#fpworld'):canvas).focus();toast(eggActive?eggThemesForUI[m.id]:m.name);}
 heroes.forEach(h=>{let b=document.createElement('button');b.className='choice';b.dataset.hero=h.id;let c=document.createElement('canvas');c.width=c.height=100;b.append(c,document.createTextNode(h.name));$('#heroes').append(b);
  const p=c.getContext('2d'),previous=ctx;ctx=p;
  ellipse(50,50,48,48,'#dceee5');character(50,88,h,1.05);ctx=previous;
- b.addEventListener('click',()=>{hero=h;saved.hero=h.id;fp?.setWorld(map.id,h.id,true);save();refresh();(firstActive?$('#fpworld'):canvas).focus();});
+ b.addEventListener('click',()=>{hero=h;saved.hero=h.id;fp?.setWorld(map.id,h.id,true);egg?.setCourse(map.id,h.id);save();refresh();(eggActive?$('#eggworld'):firstActive?$('#fpworld'):canvas).focus();});
 });
 const icons=['🌿','🏞️','❄️'];
 maps.forEach((m,i)=>{let b=document.createElement('button');b.className='choice';b.dataset.map=m.id;b.innerHTML='<span class="mapicon" aria-hidden="true">'+icons[i]+'</span>'+m.name+'<small>'+m.subtitle+'</small>';$('#maps').append(b);b.onclick=()=>travel(m);});
 const movement=new Set(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','w','a','s','d']);
 function normalized(k){return k.length===1?k.toLowerCase():k;}
-window.addEventListener('keydown',e=>{let k=normalized(e.key);if(!firstActive&&movement.has(k)&&!['BUTTON','INPUT'].includes(document.activeElement?.tagName)){e.preventDefault();keys.add(k);}});
+window.addEventListener('keydown',e=>{let k=normalized(e.key);if(!firstActive&&!eggActive&&movement.has(k)&&!['BUTTON','INPUT'].includes(document.activeElement?.tagName)){e.preventDefault();keys.add(k);}});
 window.addEventListener('keyup',e=>keys.delete(normalized(e.key)));
 window.addEventListener('blur',()=>{keys.clear();target=null;});
 canvas.addEventListener('pointerdown',e=>{const r=canvas.getBoundingClientRect();const x=(e.clientX-r.left)*WORLD.width/r.width,y=(e.clientY-r.top)*WORLD.height/r.height;if(canStand(map,x,y)){target={x,y};canvas.focus();}else toast('Choose an open spot to walk.');});
-$('#reset').onclick=()=>{fp?.setWorld(map.id,hero.id);saved.collected[map.id]=[];pos={x:map.spawn[0],y:map.spawn[1]};target=null;keys.clear();save();refresh();toast('World restarted.');};
+$('#reset').onclick=()=>{if(eggActive){egg.respawn();return;}fp?.setWorld(map.id,hero.id);saved.collected[map.id]=[];pos={x:map.spawn[0],y:map.spawn[1]};target=null;keys.clear();save();refresh();toast('World restarted.');};
+function leaveEgg(){
+ if(!eggActive)return;eggActive=false;egg.setActive(false);
+ $('#eggview').hidden=true;$('#egg-panel').hidden=true;$('#eggmode').setAttribute('aria-pressed','false');
+ canvas.hidden=firstActive;$('#fpview').hidden=!firstActive;$('#lock').hidden=!firstActive;$('#fp-tools').hidden=!firstActive;
+ $('#reset').textContent='Restart world';refresh();
+}
+function enterEgg(){
+ if(eggActive)return;
+ if(!egg){try{egg=createEggAdventure($('#eggworld'),{onMessage:toast});}catch{toast('3D rendering unavailable.');return;}}
+ if(!egg.setCourse(map.id,hero.id)){travel(maps.find(m=>m.id===egg.courseId()));egg.setCourse(map.id,hero.id);}
+ eggActive=true;firstActive=false;fp?.setActive(false);keys.clear();target=null;
+ canvas.hidden=true;$('#fpview').hidden=true;$('#lock').hidden=true;$('#fp-tools').hidden=true;
+ $('#eggview').hidden=false;$('#egg-panel').hidden=false;$('#reset').textContent='Return to checkpoint';
+ $('#eggmode').setAttribute('aria-pressed','true');$('#topmode').setAttribute('aria-pressed','false');$('#fpmode').setAttribute('aria-pressed','false');
+ $('#help').textContent='WASD move · Space jump · E collect / deliver · Drag to look';
+ egg.setActive(true);egg.focus();refresh();
+}
 function setMode(want){
- if(want===firstActive)return;
+ if(eggActive)leaveEgg();
+ if(want===firstActive){$('#help').textContent=want?'WASD to move · Shift to sprint · Drag to look · Q/E to turn':'WASD / arrows to move · Click or tap to walk';return;}
  if(want&&!fp){
   try{fp=createFirstPerson($('#fpworld'),$('#minimap'),{
    getCollected:id=>saved.collected[id]||[],
@@ -199,6 +222,6 @@ function setMode(want){
  $('#help').textContent=want?'WASD to move · Shift to sprint · Drag to look · Q/E to turn':'WASD / arrows to move · Click or tap to walk';
  (want?$('#fpworld'):canvas).focus();
 }
-$('#topmode').onclick=()=>setMode(false);$('#fpmode').onclick=()=>setMode(true);$('#lock').onclick=()=>fp?.lock();
+$('#eggmode').onclick=enterEgg;$('#topmode').onclick=()=>setMode(false);$('#fpmode').onclick=()=>setMode(true);$('#lock').onclick=()=>fp?.lock();
 $('#next-guide').onclick=()=>fp?.cycleTarget();
-refresh();requestAnimationFrame(frame);
+refresh();enterEgg();requestAnimationFrame(frame);

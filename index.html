@@ -3,18 +3,29 @@
 <body>
 <header><div class="brand"><span class="brandmark">✦</span><div><strong>Adventure World</strong><small>BIBI &amp; BOBI</small></div></div><span class="badge">✦ &nbsp; PLAYABLE DEMO</span></header>
 <main>
-<section class="intro"><div class="eyebrow">THE ADVENTURE JOURNAL</div><h1>Explore the story worlds</h1><p>Choose a friend, discover three illustrated worlds and collect the story stars.</p></section>
+<section class="intro"><div class="eyebrow">THE ADVENTURE JOURNAL</div><h1>Bibi &amp; Bobi · Egg Trail</h1><p>Jump to the nests, bring eggs home, and hatch a collection of little companions.</p></section>
 <section class="gameframe" aria-label="Adventure game">
 <div class="topbar"><div><span class="dot"></span> <strong id="mapname">Sunny Meadow</strong><span id="subtitle"></span></div><div class="counter">★ <span id="count">0 / 5</span></div></div>
-<div class="modebar" aria-label="Camera mode"><span>VIEW</span><button id="topmode" aria-pressed="true">World view</button><button id="fpmode" aria-pressed="false">First-person</button></div>
-<div class="stage"><canvas id="world" width="1200" height="720" tabindex="0" aria-label="Game world. Use arrow keys or WASD to move, or select a destination."></canvas><div id="fpview" hidden><canvas id="fpworld" tabindex="0" aria-label="First-person adventure. Move with WASD, drag to look."></canvas>
+<div class="modebar" aria-label="Camera mode"><span>VIEW</span><button id="eggmode" aria-pressed="false">Egg Trail</button><button id="topmode" aria-pressed="true">World view</button><button id="fpmode" aria-pressed="false">First-person</button></div>
+<div class="stage"><canvas id="world" width="1200" height="720" tabindex="0" aria-label="Game world. Use arrow keys or WASD to move, or select a destination."></canvas><div id="eggview" hidden><canvas id="eggworld" tabindex="0" aria-label="Egg Trail obstacle course. WASD to move, space to jump, E to collect or deliver."></canvas>
+<div class="egg-hud"><strong>🥚 Egg Trail</strong><span id="egg-player">Playing as Bibi</span><span id="egg-count">0/3 delivered</span></div>
+<div class="egg-guide"><span id="egg-arrow" aria-hidden="true">▲</span><span id="egg-guide">Find a nest</span></div>
+<div class="egg-cross" aria-hidden="true">·</div><div class="egg-touch" aria-label="Touch controls">
+<button data-egg-key="forward" aria-label="Move forward">▲</button><button data-egg-key="left" aria-label="Move left">◀</button><button data-egg-key="back" aria-label="Move back">▼</button><button data-egg-key="right" aria-label="Move right">▶</button>
+<button data-egg-key="turnL" aria-label="Turn left">↶</button><button data-egg-key="turnR" aria-label="Turn right">↷</button><button data-egg-key="jump">Jump</button><button data-egg-key="interact">Use</button></div></div><div id="fpview" hidden><canvas id="fpworld" tabindex="0" aria-label="First-person adventure. Move with WASD, drag to look."></canvas>
 <div class="fp-cross" aria-hidden="true">·</div><div class="fp-hud"><strong>✦ Star explorer</strong><span id="fpstatus">Explore the world</span></div>
 <div class="fp-guide"><span id="guide-arrow" aria-hidden="true">▲</span><span id="guide-name">Finding a landmark</span></div>
 <canvas id="minimap" width="180" height="135" aria-label="World minimap"></canvas>
 <div class="fp-pad" aria-label="Movement controls"><button data-fp-key="w" aria-label="Forward">▲</button><button data-fp-key="a" aria-label="Strafe left">◀</button><button data-fp-key="s" aria-label="Backward">▼</button><button data-fp-key="d" aria-label="Strafe right">▶</button></div></div><div id="toast" role="status" aria-live="polite"></div></div>
 <div class="gamefoot"><span id="help">⌨ &nbsp; WASD / arrows to move · Click or tap to walk</span><button id="lock" class="quiet" hidden>Lock mouse</button><span id="fp-tools" hidden><button id="run-toggle" class="quiet" aria-pressed="false">Sprint</button> <button id="next-guide" class="quiet">Next landmark</button> <label class="energy-label">Energy <progress id="energy" max="1" value="1"></progress></label></span><button id="reset" class="quiet">Restart world</button></div>
-</section>
+<div id="egg-panel" hidden>
+<div class="egg-actions"><button id="egg-action" class="egg-primary">Collect egg</button><button id="egg-lock" class="quiet">Lock mouse</button><button id="egg-round" class="quiet">New round</button></div>
+<p id="egg-prompt" role="status">Jump across the platforms to a nest.</p>
+<div class="egg-base"><div><div class="sectionlabel">HOME NURSERY</div><h2>Egg collection</h2><p id="egg-pets"></p><small id="egg-queue"></small></div>
+<div><strong class="egg-wallet">🪙 <span id="egg-coins">0</span> coins</strong><div class="egg-shop"><button id="egg-hatch" class="quiet">Faster hatching</button><button id="egg-bonus" class="quiet">Pet income</button></div></div></div>
+
+</div></section>
 <div class="options"><section><div class="sectionlabel">01 / YOUR COMPANION</div><h2>Choose a friend</h2><div id="heroes" class="herochoices"></div></section>
 <section><div class="sectionlabel">02 / DESTINATIONS</div><h2>Travel to a world</h2><div id="maps" class="mapchoices"></div></section></div>
-<p class="note">Collect all five stars in each world. Progress is saved on this device. Original demo illustrations inspired by the cartoon’s adventure settings.</p>
+<p class="note">Egg Trail progress and exploration stars are saved separately on this device. Original demo illustrations inspired by the cartoon’s adventure settings.</p>
 </main><script type="module" src="./game.js"></script></body></html>

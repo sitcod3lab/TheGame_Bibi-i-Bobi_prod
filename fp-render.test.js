@@ -13,3 +13,15 @@ test('software renderer draws when WebGL is unavailable',()=>{
  }
  assert.equal(frames,3);assert.ok(visible);r.dispose();
 });
+import {eggCourses} from './egg-core.js';
+test('egg courses render through the software fallback',()=>{
+ let frames=0;
+ const ctx={createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),putImageData(){frames++;}};
+ const canvas={width:0,height:0,clientWidth:200,clientHeight:120,getContext:type=>type==='2d'?ctx:null};
+ const r=createRenderer(canvas);
+ for(const [id,world] of Object.entries(eggCourses)){
+  r.setWorld(world,id,'bibi');
+  r.render({x:4,z:15,eyeY:1.48,yaw:.85,pitch:-.1,world,got:[],time:1,eggState:{delivered:[],carry:null,pets:[1,0,0]}});
+ }
+ assert.equal(frames,3);r.dispose();
+});
