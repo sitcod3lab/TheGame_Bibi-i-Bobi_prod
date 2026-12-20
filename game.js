@@ -1,6 +1,8 @@
 import {WORLD,heroes,maps,canStand,move,direction,nearbyStars,parseSave} from './core.js';
 import {createFirstPerson} from './firstperson.js';
 import {createEggAdventure} from './egg-adventure.js';
+import {characterArt} from './character-art.js';
+const portraitImages=Object.fromEntries(Object.entries(characterArt).map(([id,src])=>{const img=new Image();img.src=src;return [id,img];}));
 const canvas=document.querySelector('#world');let ctx=canvas.getContext('2d');
 const $=s=>document.querySelector(s);
 const key='bibi-adventure-v1';
@@ -90,6 +92,13 @@ function house(x,y,s,snow=false){
  ctx.restore();
 }
 function character(x,y,h,scale=1,phase=0,flip=1){
+ const portrait=portraitImages[h.id];
+ if(portrait?.complete&&portrait.naturalWidth){
+  ctx.save();ctx.translate(x,y);ctx.scale(scale*flip,scale);
+  ellipse(0,2,23,7,'#24374438');
+  const height=88,width=height*portrait.naturalWidth/portrait.naturalHeight;
+  ctx.translate(0,-Math.abs(Math.sin(phase))*1.5);ctx.drawImage(portrait,-width/2,-height,width,height);ctx.restore();return;
+ }
  ctx.save();ctx.translate(x,y);ctx.scale(scale*flip,scale);
  const step=Math.sin(phase)*3;
  ellipse(0,2,23,7,'#24374438');
@@ -174,9 +183,11 @@ const eggThemesForUI={meadow:'Daisy Gardens',lake:'Crystal Crossing',snow:'Frost
 function travel(m){
  if(eggActive&&!egg.setCourse(m.id,hero.id)){toast('Deliver your carried egg before changing courses.');return;}
  map=m;saved.map=m.id;pos={x:m.spawn[0],y:m.spawn[1]};target=null;keys.clear();fp?.setWorld(m.id,hero.id);save();refresh();(eggActive?$('#eggworld'):firstActive?$('#fpworld'):canvas).focus();toast(eggActive?eggThemesForUI[m.id]:m.name);}
-heroes.forEach(h=>{let b=document.createElement('button');b.className='choice';b.dataset.hero=h.id;let c=document.createElement('canvas');c.width=c.height=100;b.append(c,document.createTextNode(h.name));$('#heroes').append(b);
- const p=c.getContext('2d'),previous=ctx;ctx=p;
- ellipse(50,50,48,48,'#dceee5');character(50,88,h,1.05);ctx=previous;
+heroes.forEach(h=>{let b=document.createElement('button');b.className='choice';b.dataset.hero=h.id;
+ if(characterArt[h.id]){const img=document.createElement('img');img.src=characterArt[h.id];img.alt='';img.className='hero-art';b.append(img,document.createTextNode(h.name));}
+ else{let c=document.createElement('canvas');c.width=c.height=100;b.append(c,document.createTextNode(h.name));
+  const p=c.getContext('2d'),previous=ctx;ctx=p;ellipse(50,50,48,48,'#dceee5');character(50,88,h,1.05);ctx=previous;}
+ $('#heroes').append(b);
  b.addEventListener('click',()=>{hero=h;saved.hero=h.id;fp?.setWorld(map.id,h.id,true);egg?.setCourse(map.id,h.id);save();refresh();(eggActive?$('#eggworld'):firstActive?$('#fpworld'):canvas).focus();});
 });
 const icons=['🌿','🏞️','❄️'];

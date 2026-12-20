@@ -38,3 +38,6 @@ button:disabled{opacity:.48;cursor:default}.egg-touch{display:none;gap:5px;margi
  .egg-touch [data-egg-key=jump]{right:6px;bottom:51px;width:48px}
  .egg-touch [data-egg-key=interact]{right:6px;bottom:9px;width:42px}
 }
+#heroes .choice{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;overflow:hidden;background:linear-gradient(155deg,#e7f4ed,#fff8e7);min-height:140px}
+#heroes .hero-art{height:108px;width:100%;object-fit:contain;display:block;filter:drop-shadow(0 3px 2px #283b4730)}
+#heroes .choice canvas{height:80px;width:80px}

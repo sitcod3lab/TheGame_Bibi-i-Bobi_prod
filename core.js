@@ -1,7 +1,7 @@
 export const WORLD = {width:1200,height:720};
 export const heroes = [
- {id:'bibi',name:'Bibi',hair:'#292437',light:'#51445c',shirt:'#f16b79',trim:'#ffe493',skin:'#ffcf9c',style:'pigtails'},
- {id:'bobi',name:'Bobi',hair:'#342333',light:'#684259',shirt:'#388bd0',trim:'#ffce66',skin:'#efb988',style:'tuft'},
+ {id:'bibi',name:'Bibi',hair:'#211e2a',light:'#504258',shirt:'#efb832',trim:'#9859ae',skin:'#ffcf9c',style:'pigtails'},
+ {id:'bobi',name:'Bobi',hair:'#873d29',light:'#b65d39',shirt:'#69a744',trim:'#b3d66c',skin:'#efb988',style:'tuft'},
  {id:'gogo',name:'Gogo',hair:'#69452c',light:'#ae7850',shirt:'#42a991',trim:'#ffe29a',skin:'#f5bd8c',style:'cap'}
 ];
 export const maps = [

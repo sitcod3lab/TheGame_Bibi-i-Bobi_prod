@@ -3,8 +3,10 @@ const read=p=>readFileSync(p,'utf8');
 const noImports=s=>s.replace(/^import .*?;\n/gm,'');
 const noExports=s=>s.replace(/^export /gm,'');
 const moduleBlock=(file,name,names,pre='')=>`const ${name}=(()=>{\n${pre}\n${noExports(noImports(read(file)))}\nreturn {${names.join(',')}};\n})();\n`;
-const modules=moduleBlock('fp-world.js','FPWorld',['fpWorlds','fpCanStand','fpMove','fpNearby','fpVector','storyClues','fpBearing','fpTarget','fpStamina'])
- +moduleBlock('fp-render.js','FPRender',['createRenderer'])
+const modules=moduleBlock('character-art.js','CharacterArt',['characterArt'])
+ +'const {characterArt}=CharacterArt;\n'
+ +moduleBlock('fp-world.js','FPWorld',['fpWorlds','fpCanStand','fpMove','fpNearby','fpVector','storyClues','fpBearing','fpTarget','fpStamina'])
+ +moduleBlock('fp-render.js','FPRender',['createRenderer'],'const {characterArt}=CharacterArt;')
  +moduleBlock('firstperson.js','FPMode',['createFirstPerson'],'const {fpWorlds,fpCanStand,fpMove,fpNearby,fpVector,storyClues,fpBearing,fpTarget,fpStamina}=FPWorld;const {createRenderer}=FPRender;')
  +'const {createFirstPerson}=FPMode;\n'
  +moduleBlock('egg-core.js','EggCore',['eggCourses','eggThemes','eggKinds','eggSpawn','eggStep','eggNear','eggReadSave','eggPickup','eggDeliver','eggAdvance','eggUpgrade'])

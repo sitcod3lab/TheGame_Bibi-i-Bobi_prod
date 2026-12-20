@@ -66,3 +66,15 @@ The default mode is a first-person platform adventure inspired by the nest-to-ho
 Move with WASD, jump with Space, and press E near a nest or the home arch to collect or deliver an egg. Drag to look, or use the left and right arrows to turn. Touch controls appear on touch devices. The guide points to the nearest nest or home. Checkpoints restore your position after a fall.
 
 Deliver eggs to earn coins and incubate one of three companion types. Pets earn coins every ten seconds of active Egg Trail play. Spend coins on faster incubation or increased pet income. Complete all three nests to start another round. Egg Trail has its own local save; existing exploration progress is preserved. Incubation uses real time and can finish while the page is closed. This is a single-player game.
+
+## Illustrated companions
+
+Bibi and Bobi use transparent, compressed artwork extracted from the supplied
+"Bibi and Bobi Character Model Sheet" concept. The illustrations appear in the
+companion selector, the world view, and as camera-facing companions in the
+first-person scenes. The renderer depth-tests the companion against scenery.
+Gogo retains the procedural model.
+
+These are 2.5D illustrations based on the supplied concept. Fully rigged,
+animated 3D character meshes would require additional modeling and animation.
+The embedded WebP assets work offline and are included in the Worker bundle.
