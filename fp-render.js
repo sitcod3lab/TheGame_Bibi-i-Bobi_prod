@@ -1,26 +1,5 @@
-import {characterArt} from './character-art.js';
-// Small WebGL renderer with illustrated companion billboards.
-const artCache={};
-function companionArt(id){
- if(!characterArt[id]||typeof Image==='undefined')return null;
- if(!artCache[id]){
-  const entry={image:new Image(),pixels:null};artCache[id]=entry;
-  entry.image.onload=()=>{
-   const c=document.createElement('canvas');c.width=entry.image.width;c.height=entry.image.height;
-   const ctx=c.getContext('2d');ctx.drawImage(entry.image,0,0);
-   entry.pixels=ctx.getImageData(0,0,c.width,c.height).data;
-  };
-  entry.image.src=characterArt[id];
- }
- return artCache[id].pixels?artCache[id]:null;
-}
-function companionPlane(world,id,yaw){
- if(!characterArt[id])return null;
- const egg=world.kind==='eggtrail',x=world.spawn[0]+(egg?-1.15:1.2),z=world.spawn[1]+(egg?.2:-2.8);
- const art=companionArt(id);if(!art)return null;
- const h=2.05,w=h*art.image.width/art.image.height,rx=Math.cos(yaw)*w/2,rz=Math.sin(yaw)*w/2;
- return {art,points:[[x-rx,.025,z-rz],[x+rx,.025,z+rz],[x+rx,h+.025,z+rz],[x-rx,h+.025,z-rz]]};
-}
+import {appendCharacter} from './character-mesh.js';
+// Lightweight renderer using spatial companion meshes.
 const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255);
 function mesh(){
  const v=[];
@@ -153,7 +132,7 @@ function eggStatic(w,hero){
   // Decorative details stay along the outside edge of each landing surface.
   for(const side of [-1,1])for(let j=0;j<3;j++){
    const x=p.x+side*(p.w/2-.13),z=p.z+(j-1)*p.d*.29,y=p.y;
-   if(w.id==='meadow'){
+   if(w.id==='meadow'||w.id==='alphabet'){
     m.cone(x,y,z,.026,.02,.16,'#528d49',5);
     m.sphere(x,y+.18,z,.11,.075,.11,j%2?'#f8cf80':'#f4a4bb',7,4);
     m.sphere(x,y+.22,z,.044,.04,.044,'#ffe8a0',6,4);
@@ -172,7 +151,7 @@ function eggStatic(w,hero){
   m.sphere(p.x+dx,p.y+2.18,p.z+.95,.18,.18,.18,'#ffe298',8,5);
  }
  m.box(p.x,p.y+2.05,p.z+.95,3.1,.23,.23,'#e6ad62');
- if(!characterArt[hero])m.friend(p.x-1.15,p.z+.2,hero);
+ appendCharacter(m.v,hero,p.x-1.15,p.y,p.z+.2);
  // Distant floating scenery and clouds establish depth.
  for(let i=0;i<24;i++){
   const a=i*Math.PI*2/24,x=12+Math.cos(a)*30,z=9+Math.sin(a)*30;
@@ -228,6 +207,19 @@ function staticMesh(w,id,friendHero){
   for(let i=0;i<6;i++){const a=i*Math.PI/3;
    m.sphere(x+Math.cos(a)*.34,3.34,z+Math.sin(a)*.34,.14,.12,.14,'#f4b5c5',7,4);}
  }
+ if(id==='meadow'||id==='alphabet'){
+  // Alphabet garden inspired by the letter-learning episode. Set behind the house.
+  const x=13,z=3.2;
+  m.box(x,0,z,2.7,.16,.7,'#a77650');
+  for(const dx of [-1.08,1.08])m.box(x+dx,.16,z,.10,1.75,.13,'#986444');
+  // Cyrillic Ж, built from small colored segments in a freestanding sign.
+  m.box(x, .48,z, .13,1.28,.18,'#ed9876');
+  for(const side of [-1,1])for(let j=0;j<8;j++){
+   const t=j/7;
+   m.box(x+side*t*.72,.52+t*1.15,z,.15,.18,.18,'#efab66');
+   m.box(x+side*t*.72,1.67-t*1.15,z,.15,.18,.18,'#efab66');
+  }
+ }
  if(w.lake){
   const [x,z,rx,rz]=w.lake;
   for(let i=0;i<12;i++){
@@ -257,7 +249,7 @@ function staticMesh(w,id,friendHero){
    m.cone(x,.01,z,.035,.025,.17,'#5e994e',5);m.sphere(x,.20,z,.09,.075,.09,i%2?'#f3a1b4':'#ffdc87',6,4);
   }
  }
- if(!characterArt[friendHero])m.friend(w.spawn[0]+1.2,w.spawn[1]-2.8,friendHero);
+ appendCharacter(m.v,friendHero,w.spawn[0]+1.2,0,w.spawn[1]-2.8);
  return m.v;
 }
 function createGLRenderer(canvas){
@@ -272,28 +264,6 @@ function createGLRenderer(canvas){
  const loc=Object.fromEntries(['eye','forward','right','up','aspect','sky'].map(n=>[n,gl.getUniformLocation(prog,n)]));
  const pos=gl.getAttribLocation(prog,'pos'),color=gl.getAttribLocation(prog,'color');
  const fixed=gl.createBuffer(),dynamic=gl.createBuffer();let count=0,sky=[.7,.87,.94];
- const spriteProgram=gl.createProgram();
- gl.attachShader(spriteProgram,shader(gl.VERTEX_SHADER,`attribute vec3 pos;attribute vec2 uv;uniform vec3 eye,forward,right,up;uniform float aspect;varying vec2 tex;
- void main(){vec3 d=pos-eye;float z=dot(d,forward);gl_Position=vec4(dot(d,right)*1.65/aspect,dot(d,up)*1.65,z*1.002-0.1001,z);tex=uv;}`));
- gl.attachShader(spriteProgram,shader(gl.FRAGMENT_SHADER,`precision mediump float;uniform sampler2D art;varying vec2 tex;void main(){vec4 c=texture2D(art,tex);if(c.a<0.4)discard;gl_FragColor=c;}`));
- gl.linkProgram(spriteProgram);if(!gl.getProgramParameter(spriteProgram,gl.LINK_STATUS))throw Error('Companion shader failed');
- const sloc=Object.fromEntries(['eye','forward','right','up','aspect','art'].map(n=>[n,gl.getUniformLocation(spriteProgram,n)]));
- const spos=gl.getAttribLocation(spriteProgram,'pos'),suv=gl.getAttribLocation(spriteProgram,'uv'),sb=gl.createBuffer(),textures=new Map();
- function drawCompanion(state,width,height,eye,forward,right,up){
-  const plane=companionPlane(state.world,state.friendHero,state.yaw);if(!plane)return;
-  let texture=textures.get(state.friendHero);
-  if(!texture){texture=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,texture);
-   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,plane.art.image);
-   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
-   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);textures.set(state.friendHero,texture);}
-  gl.useProgram(spriteProgram);gl.bindTexture(gl.TEXTURE_2D,texture);
-  gl.uniform3f(sloc.eye,...eye);gl.uniform3f(sloc.forward,...forward);gl.uniform3f(sloc.right,...right);gl.uniform3f(sloc.up,...up);gl.uniform1f(sloc.aspect,width/height);gl.uniform1i(sloc.art,0);
-  const [a,b,c,d]=plane.points,verts=[...a,0,1,...b,1,1,...c,1,0,...a,0,1,...c,1,0,...d,0,0];
-  gl.bindBuffer(gl.ARRAY_BUFFER,sb);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(verts),gl.DYNAMIC_DRAW);
-  gl.disableVertexAttribArray(pos);gl.disableVertexAttribArray(color);
-  gl.enableVertexAttribArray(spos);gl.enableVertexAttribArray(suv);gl.vertexAttribPointer(spos,3,gl.FLOAT,false,20,0);gl.vertexAttribPointer(suv,2,gl.FLOAT,false,20,12);
-  gl.drawArrays(gl.TRIANGLES,0,6);gl.disableVertexAttribArray(spos);gl.disableVertexAttribArray(suv);
- }
  function setWorld(w,id,friendHero){const v=staticMesh(w,id,friendHero);count=v.length/6;sky=rgb(w.sky);gl.bindBuffer(gl.ARRAY_BUFFER,fixed);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(v),gl.STATIC_DRAW);}
  function drawBuffer(buf,n){gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.enableVertexAttribArray(pos);gl.vertexAttribPointer(pos,3,gl.FLOAT,false,24,0);gl.enableVertexAttribArray(color);gl.vertexAttribPointer(color,3,gl.FLOAT,false,24,12);gl.drawArrays(gl.TRIANGLES,0,n);}
  function render(state){
@@ -306,9 +276,9 @@ function createGLRenderer(canvas){
   gl.uniform1f(loc.aspect,width/height);gl.uniform3f(loc.sky,...sky);drawBuffer(fixed,count);
   const v=dynamicScene(world,got,time,yaw,state.eggState);
   gl.bindBuffer(gl.ARRAY_BUFFER,dynamic);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(v),gl.DYNAMIC_DRAW);drawBuffer(dynamic,v.length/6);
-  drawCompanion(state,width,height,[x,state.eyeY??1.48,z],[sy*cp,sp,-cy*cp],[cy,0,sy],[-sy*sp,cp,cy*sp]);
+
  }
- return {setWorld,render,dispose(){gl.deleteBuffer(fixed);gl.deleteBuffer(dynamic);gl.deleteBuffer(sb);for(const t of textures.values())gl.deleteTexture(t);gl.deleteProgram(spriteProgram);gl.deleteProgram(prog);}};
+ return {setWorld,render,dispose(){gl.deleteBuffer(fixed);gl.deleteBuffer(dynamic);gl.deleteProgram(prog);}};
 }
 
 // Canvas 2D fallback for browsers without a working WebGL context.
@@ -331,8 +301,8 @@ function createSoftwareRenderer(canvas){
   const scale=Math.min(1,800/Math.max(1,canvas.clientWidth));
   const w=Math.max(1,Math.round(canvas.clientWidth*scale)),h=Math.max(1,Math.round(canvas.clientHeight*scale));
   if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;lastView='';}
-  const companion=companionPlane(world,state.friendHero,yaw);
-  const signature=[x.toFixed(3),z.toFixed(3),state.eyeY,yaw.toFixed(3),pitch.toFixed(3),got.join(','),JSON.stringify(state.eggState||null),!!companion,w,h].join('|');
+
+  const signature=[x.toFixed(3),z.toFixed(3),state.eyeY,yaw.toFixed(3),pitch.toFixed(3),got.join(','),JSON.stringify(state.eggState||null),w,h].join('|');
   if(signature===lastView&&time-lastTime<.2)return;
   if(signature!==lastView&&lastView&&time-lastTime<1/24)return;
   lastTime=time;lastView=signature;
@@ -371,30 +341,6 @@ function createSoftwareRenderer(canvas){
   }
   fixed.forEach(add);
   triangles(dynamicScene(world,got,time,yaw,state.eggState)).forEach(add);
-  if(companion){
-   const projected=companion.points.map(project);
-   if(projected.every(p=>p[2]>=near)){
-    const screen=projected.map(([a,b,c])=>[w/2+a*f/c,h/2-b*f/c,1/c]);
-    const uv=[[0,1],[1,1],[1,0],[0,0]],{pixels,image:art}=companion.art;
-    function textureTri(i,j,k){
-     const a=screen[i],b=screen[j],c=screen[k],area=(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);if(Math.abs(area)<.0001)return;
-     const x0=Math.max(0,Math.floor(Math.min(a[0],b[0],c[0]))),x1=Math.min(w-1,Math.ceil(Math.max(a[0],b[0],c[0])));
-     const y0=Math.max(0,Math.floor(Math.min(a[1],b[1],c[1]))),y1=Math.min(h-1,Math.ceil(Math.max(a[1],b[1],c[1])));
-     for(let yy=y0;yy<=y1;yy++)for(let xx=x0;xx<=x1;xx++){
-      const u=((xx+.5-a[0])*(c[1]-a[1])-(yy+.5-a[1])*(c[0]-a[0]))/area;
-      const v=((b[0]-a[0])*(yy+.5-a[1])-(b[1]-a[1])*(xx+.5-a[0]))/area;
-      if(u<0||v<0||u+v>1)continue;
-      const t=1-u-v,z=t*a[2]+u*b[2]+v*c[2],idx=yy*w+xx;if(z<=depth[idx])continue;
-      const tx=Math.min(art.width-1,Math.max(0,Math.floor((t*uv[i][0]*a[2]+u*uv[j][0]*b[2]+v*uv[k][0]*c[2])/z*art.width)));
-      const ty=Math.min(art.height-1,Math.max(0,Math.floor((t*uv[i][1]*a[2]+u*uv[j][1]*b[2]+v*uv[k][1]*c[2])/z*art.height)));
-      const n=(ty*art.width+tx)*4;if(pixels[n+3]<102)continue;
-      pixelsAt(idx,pixels,n,z);
-     }
-    }
-    function pixelsAt(idx,src,n,z){depth[idx]=z;const k=idx*4;image.data[k]=src[n];image.data[k+1]=src[n+1];image.data[k+2]=src[n+2];image.data[k+3]=255;}
-    textureTri(0,1,2);textureTri(0,2,3);
-   }
-  }
   ctx.putImageData(image,0,0);
  }
  return {canvas,setWorld,render,dispose(){fixed=[];}};
@@ -407,3 +353,4 @@ export function createRenderer(canvas){
   return createSoftwareRenderer(canvas);
  }
 }
+

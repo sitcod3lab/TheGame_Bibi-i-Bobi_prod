@@ -36,7 +36,7 @@ export function createFirstPerson(canvas,mini,{getCollected,onCollect,onStatus})
   return ()=>{b.removeEventListener('pointerdown',start);b.removeEventListener('pointerup',stop);b.removeEventListener('pointercancel',stop);};
  });
  function setWorld(next,hero,keepPosition=false){
-  id=next;world=fpWorlds[id];friendHero=({bibi:'bobi',bobi:'gogo',gogo:'bibi'})[hero]||'bobi';
+  id=next;world=fpWorlds[id];friendHero=(['bibi','bobi','gogo','zazi','zina','daro','zizi'][(['bibi','bobi','gogo','zazi','zina','daro','zizi'].indexOf(hero)+1)%7])||'bobi';
   if(!keepPosition){p=[...world.spawn];yaw=0;pitch=0;selected=null;stamina=1;exhausted=false;}
   clear();renderer.setWorld(world,id,friendHero);
  }
@@ -89,3 +89,4 @@ export function createFirstPerson(canvas,mini,{getCollected,onCollect,onStatus})
  function dispose(){setActive(false);renderer.dispose();runButton.removeEventListener('click',toggleRun);window.removeEventListener('keydown',down);window.removeEventListener('keyup',up);window.removeEventListener('blur',clear);document.removeEventListener('mousemove',lockedMove);canvas.removeEventListener('pointerdown',pointerDown);canvas.removeEventListener('pointermove',pointerMove);canvas.removeEventListener('pointerup',pointerUp);canvas.removeEventListener('pointercancel',pointerUp);padHandlers.forEach(f=>f());}
  return {setWorld,setActive,tick,lock,dispose,cycleTarget};
 }
+

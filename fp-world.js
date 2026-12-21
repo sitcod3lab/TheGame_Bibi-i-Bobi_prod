@@ -1,5 +1,7 @@
 // First-person coordinates are in metres. The top-down save uses the same star indices.
 export const fpWorlds = {
+ alphabet:{ground:'#a4ce85',path:'#edcf99',sky:'#bce8f0',spawn:[4,14],stars:[[5,10],[9,6],[13,12],[18,7],[21,14]],
+  trees:[[2,3],[4,4],[7,3],[11,2],[17,3],[22,3],[22,9],[2,12],[15,16]],houses:[[13,5]],rocks:[[7,12],[17,10]]},
  meadow:{ground:'#91c969',path:'#e7c88b',sky:'#a8dced',spawn:[4,14],stars:[[5,10],[9,5],[13,12],[18,7],[20,14]],
   trees:[[2,4],[4,3],[6,5],[11,2],[15,3],[21,3],[22,9],[2,12],[10,15],[16,15],[20,11]],houses:[[13,5]],rocks:[[7,11],[16,8]]},
  lake:{ground:'#91c997',path:'#e2c68d',sky:'#a7dcee',spawn:[4,14],stars:[[4,9],[8,14],[13,14],[19,12],[21,5]],
@@ -29,6 +31,7 @@ export function fpVector(yaw,forward,side){
  return [Math.sin(yaw)*forward+Math.cos(yaw)*side,-Math.cos(yaw)*forward+Math.sin(yaw)*side];
 }
 export const storyClues = {
+ alphabet:['Letter gate','Story path','Garden classroom','Reading nook','Word meadow'],
  meadow:['Daisy trail','Garden gate','Hilltop garden','Orchard path','East meadow'],
  lake:['Reed bank','South shore','Lakeside trail','Water lookout','North shore'],
  snow:['Snowy entrance','Village path','Cottage lane','Snowman square','Frosty ridge']
@@ -52,3 +55,4 @@ export function fpStamina(value,dt,moving,sprint,exhausted=false){
  const next=Math.max(0,Math.min(1,value+elapsed*(running?-.42:.25)));
  return {running,value:next,exhausted:exhausted||next===0};
 }
+

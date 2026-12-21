@@ -41,3 +41,19 @@ button:disabled{opacity:.48;cursor:default}.egg-touch{display:none;gap:5px;margi
 #heroes .choice{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;overflow:hidden;background:linear-gradient(155deg,#e7f4ed,#fff8e7);min-height:140px}
 #heroes .hero-art{height:108px;width:100%;object-fit:contain;display:block;filter:drop-shadow(0 3px 2px #283b4730)}
 #heroes .choice canvas{height:80px;width:80px}
+
+
+/* Keep the larger companion roster readable on narrow screens. */
+.herochoices{display:grid;grid-template-columns:repeat(auto-fit,minmax(76px,1fr))}
+#heroes .choice{min-height:116px;padding:6px 3px}
+#heroes .hero-art{height:88px;width:100%;object-fit:contain}
+button{font:inherit}
+button:focus-visible{outline:3px solid #197b98;outline-offset:2px}
+
+.control-guide{margin-top:20px;padding:14px 18px;background:#fffaf0;border:1px solid #dcd4c3;border-radius:14px;color:#405864;font-size:14px}
+.control-guide summary{cursor:pointer;font-weight:750;color:#24483e}
+.control-guide div{margin-top:8px}
+.mapchoices{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr))}
+.intro p{max-width:720px;line-height:1.5}
+.choice:hover,.quiet:hover{border-color:#478775}
+@media(max-width:700px){.herochoices{grid-template-columns:repeat(auto-fit,minmax(70px,1fr))}.mapchoices{grid-template-columns:repeat(2,1fr)}}

@@ -67,14 +67,44 @@ Move with WASD, jump with Space, and press E near a nest or the home arch to col
 
 Deliver eggs to earn coins and incubate one of three companion types. Pets earn coins every ten seconds of active Egg Trail play. Spend coins on faster incubation or increased pet income. Complete all three nests to start another round. Egg Trail has its own local save; existing exploration progress is preserved. Incubation uses real time and can finish while the page is closed. This is a single-player game.
 
-## Illustrated companions
+## 3D companions and Alphabet Garden
 
-Bibi and Bobi use transparent, compressed artwork extracted from the supplied
-"Bibi and Bobi Character Model Sheet" concept. The illustrations appear in the
-companion selector, the world view, and as camera-facing companions in the
-first-person scenes. The renderer depth-tests the companion against scenery.
-Gogo retains the procedural model.
+The first-person and Egg Trail renderers now draw spatial companion meshes.
+World view and the companion picker use previews projected from the same geometry.
+The roster includes Bibi, Bobi, Gogo, Zazi, Zina, Daro and Zizhi. These are
+original stylized interpretations. Creature designs and costumes require review
+against authorized model sheets before release.
 
-These are 2.5D illustrations based on the supplied concept. Fully rigged,
-animated 3D character meshes would require additional modeling and animation.
-The embedded WebP assets work offline and are included in the Worker bundle.
+Alphabet Garden adds a fourth playable destination, with its own routes,
+collectibles, a Cyrillic Ж landmark and an Egg Trail course. It is inspired by
+the letter-learning episode at https://www.youtube.com/watch?v=siBGbVZa7UM .
+The episode player buffered during review, so the layout is an interpretation
+and has not been matched shot by shot. Crystal Lake and Snowmanville remain
+thematic interpretations.
+
+## Exporting editable 3D assets
+
+With Blender 4.3 or a compatible newer version on PATH, run
+
+```sh
+node tools/export-characters.mjs character-exports
+```
+
+Set `BLENDER` to the executable path if needed. Each GLB contains a mesh,
+vertex colors, a basic skeleton and skin weights. The browser uses the procedural
+geometry directly. The exported rigs are starting points for animation and need
+pose testing in the target engine. No animation clips are included.
+
+## Controls
+
+- Egg Trail: WASD to move, arrow keys to turn, Space to jump, E to collect or deliver.
+- First-person: WASD to move, drag to look, Q/E or arrow keys to turn, Shift to sprint.
+- World view: WASD or arrows to move, or click/tap an open location.
+- Touch controls appear on touch devices. Progress is stored on the current device.
+
+## Rights and review
+
+The World of Bibi characters and stories belong to their respective rights holders.
+Obtain appropriate permission for distribution and review the designs and story
+settings with the rights holder. The project includes no downloaded episode
+frames, official audio or official character models.

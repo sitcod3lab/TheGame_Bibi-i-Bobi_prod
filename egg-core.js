@@ -1,10 +1,12 @@
 // Egg Trail simulation. Coordinates and heights are in metres.
 const routes={
+ alphabet:[[4,15,0,4,3],[7,13,.25,2.8,2.6],[10,11,.5,2.8,2.6],[10,8,.75,2.6,2.5],[7,5.5,1,2.7,2.5],[4,3.5,1.25,3,2.5],[13.4,9.5,.8,2.7,2.6],[16.6,7.5,1.05,2.7,2.6],[20,5.6,1.3,3,2.7],[16.3,4,1.15,2.7,2.5],[12.9,3.3,1.35,3,2.6]],
  meadow:[[4,15,0,4,3],[7,12.7,.25,2.8,2.6],[10,10.8,.5,2.8,2.6],[10,7.5,.75,2.6,2.5],[7,5.4,1,2.7,2.5],[4,3.5,1.25,3,2.5],[13.4,9.2,.8,2.7,2.6],[16.6,7.5,1.05,2.7,2.5],[20,5.6,1.3,3,2.7],[16.3,4,1.15,2.7,2.5],[12.9,3.3,1.35,3,2.6]],
  lake:[[4,15,0,4,3],[7.2,13,.25,2.8,2.6],[10.5,12,.5,2.8,2.6],[12.5,9.3,.75,2.6,2.5],[10.2,6.6,1,2.7,2.5],[7.3,4.2,1.25,3,2.5],[15.8,10.4,.8,2.7,2.6],[19,9.1,1.05,2.7,2.5],[21.3,6.5,1.3,3,2.7],[18,4.5,1.15,2.7,2.5],[14.7,3.3,1.35,3,2.6]],
  snow:[[4,15,0,4,3],[6.8,12.5,.25,2.8,2.6],[9.8,10.9,.5,2.8,2.6],[12.8,9,.8,2.6,2.5],[11.2,5.8,1.1,2.7,2.5],[8.2,3.5,1.4,3,2.5],[15.8,10.1,1.05,2.7,2.6],[18.7,8,1.35,2.7,2.5],[21.2,5.7,1.6,3,2.7],[18,3.2,1.45,2.7,2.5],[14.9,3.2,1.6,3,2.6]]
 };
 export const eggThemes={
+ alphabet:{name:'Alphabet Trail',sky:'#bce8f0',top:'#a4ce85',side:'#97724d',trim:'#d5a565',egg:'#f5a8c7'},
  meadow:{name:'Daisy Gardens',sky:'#a8dced',top:'#91c969',side:'#97724d',trim:'#d5a565',egg:'#f5a8c7'},
  lake:{name:'Crystal Crossing',sky:'#a7dcee',top:'#71bfba',side:'#527f91',trim:'#9fd9d0',egg:'#80d9ef'},
  snow:{name:'Frosty Peaks',sky:'#b8d6f0',top:'#e6f3fa',side:'#6688a8',trim:'#bdd6e6',egg:'#b7a2f0'}
@@ -39,7 +41,7 @@ export function eggStep(course,state,input,dt){
  return p;
 }
 export function eggSpawn(course){const p=course.platforms[0];return {x:p.x,z:p.z,y:p.y,vy:0,grounded:true,checkpoint:0,yaw:.85};}
-export function eggNewSave(){return {version:1,coins:0,pets:[0,0,0],delivered:{meadow:[],lake:[],snow:[]},queue:[],hatchLevel:0,bonusLevel:0,carry:null,income:0};}
+export function eggNewSave(){return {version:1,coins:0,pets:[0,0,0],delivered:{meadow:[],lake:[],snow:[],alphabet:[]},queue:[],hatchLevel:0,bonusLevel:0,carry:null,income:0};}
 export function eggReadSave(raw){
  const s=eggNewSave();try{
   const a=JSON.parse(raw);if(!a||a.version!==1)return s;
@@ -74,3 +76,4 @@ export function eggUpgrade(save,type){
  const field=type+'Level',cost=(type==='hatch'?40:60)*(save[field]+1);
  if(save[field]>=3||save.coins<cost)return false;save.coins-=cost;save[field]++;return true;
 }
+

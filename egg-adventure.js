@@ -9,7 +9,7 @@ export function createEggAdventure(canvas,{onMessage,onCourse}){
  const keys=new Set(),pads=new Set();
  const persist=()=>{try{localStorage.setItem(key,JSON.stringify(save));}catch{}};
  const clear=()=>{keys.clear();pads.clear();jump=false;drag=null;};
- const friend=()=>({bibi:'bobi',bobi:'gogo',gogo:'bibi'}[hero]||'bobi');
+ const friend=()=>(['bibi','bobi','gogo','zazi','zina','daro','zizi'][(['bibi','bobi','gogo','zazi','zina','daro','zizi'].indexOf(hero)+1)%7]||'bobi');
  const rebuild=()=>renderer.setWorld(course,id,friend());
  function ui(){
   const delivered=save.delivered[id].length;
@@ -94,3 +94,4 @@ export function createEggAdventure(canvas,{onMessage,onCourse}){
  if(eggAdvance(save,Date.now(),0))persist();
  rebuild();ui();return {setCourse,setActive,tick,respawn,lock,courseId:()=>id,carrying:()=>!!save.carry,focus:()=>canvas.focus()};
 }
+
