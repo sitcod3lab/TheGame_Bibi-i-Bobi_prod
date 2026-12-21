@@ -1,8 +1,16 @@
 import {WORLD,heroes,maps,canStand,move,direction,nearbyStars,parseSave} from './core.js';
 import {createFirstPerson} from './firstperson.js';
 import {createEggAdventure} from './egg-adventure.js';
-import {characterArt} from './character-art.js';
-const portraitImages=Object.fromEntries(Object.entries(characterArt).map(([id,src])=>{const img=new Image();img.src=src;return [id,img];}));
+import {drawCharacterPreview} from './character-mesh.js';
+const previewCache=new Map();
+function preview(id){
+ if(!previewCache.has(id)){
+  const c=document.createElement('canvas');c.width=160;c.height=200;
+  drawCharacterPreview(c.getContext('2d'),id,c.width,c.height,.32);
+  previewCache.set(id,c);
+ }
+ return previewCache.get(id);
+}
 const canvas=document.querySelector('#world');let ctx=canvas.getContext('2d');
 const $=s=>document.querySelector(s);
 const key='bibi-adventure-v1';
@@ -92,42 +100,12 @@ function house(x,y,s,snow=false){
  ctx.restore();
 }
 function character(x,y,h,scale=1,phase=0,flip=1){
- const portrait=portraitImages[h.id];
- if(portrait?.complete&&portrait.naturalWidth){
-  ctx.save();ctx.translate(x,y);ctx.scale(scale*flip,scale);
-  ellipse(0,2,23,7,'#24374438');
-  const height=88,width=height*portrait.naturalWidth/portrait.naturalHeight;
-  ctx.translate(0,-Math.abs(Math.sin(phase))*1.5);ctx.drawImage(portrait,-width/2,-height,width,height);ctx.restore();return;
- }
+ const art=preview(h.id);
  ctx.save();ctx.translate(x,y);ctx.scale(scale*flip,scale);
- const step=Math.sin(phase)*3;
  ellipse(0,2,23,7,'#24374438');
- // shoes and legs
- line([[-8,-20],[-9+step,-5]],'#35475c',8);line([[8,-20],[9-step,-5]],'#35475c',8);
- ellipse(-10+step,-4,8,5,'#293b50');ellipse(10-step,-4,8,5,'#293b50');
- line([[-13,-38],[-22,-23+step]],h.shirt,9);line([[13,-38],[22,-23-step]],h.shirt,9);
- ellipse(-22,-21+step,5,6,h.skin);ellipse(22,-21-step,5,6,h.skin);
- poly([[-13,-42],[13,-42],[16,-18],[-16,-18]],grad(-14,-40,15,-17,[[0,h.trim],[.28,h.shirt],[1,h.shirt]]),'#344354');
- line([[-10,-21],[10,-21]],h.trim,3);
- // Scarf, pockets and a small embroidered badge
- poly([[-12,-42],[11,-42],[9,-36],[-9,-36]],h.trim,'#655447');
- poly([[4,-37],[10,-37],[12,-26],[7,-27]],h.trim);
- line([[-10,-29],[-5,-29]],'#ffffff88',2);
- ellipse(-5,-33,2,2,'#ffe8a1');
- if(h.style==='pigtails'){ellipse(-21,-57,10,14,h.hair);ellipse(21,-57,10,14,h.hair);ellipse(-18,-51,4,4,h.trim);ellipse(18,-51,4,4,h.trim);}
- ellipse(0,-58,21,22,h.hair);
- ellipse(0,-54,17,17,grad(-14,-68,15,-39,[[0,'#ffe0b4'],[1,h.skin]]));
- ellipse(-17,-52,4,5,h.skin);ellipse(17,-52,4,5,h.skin);
- ctx.beginPath();ctx.moveTo(-19,-58);ctx.bezierCurveTo(-21,-84,17,-86,20,-60);ctx.quadraticCurveTo(8,-59,4,-69);ctx.quadraticCurveTo(-6,-58,-19,-58);fill(grad(-15,-80,12,-55,[[0,h.light],[1,h.hair]]));
- for(const xx of [-7,7]){ellipse(xx,-54,3.1,4.5,'#273341');ellipse(xx-1,-56,1,1.5,'white');}
- ellipse(-11,-47,4,2,'#ec9281');ellipse(11,-47,4,2,'#ec9281');
- ctx.beginPath();ctx.arc(0,-48,5,0.15,Math.PI-.15);ctx.strokeStyle='#9e5147';ctx.lineWidth=1.8;ctx.stroke();
- if(h.style==='cap'){ellipse(0,-73,19,8,h.shirt);box(-18,-73,39,5,3,h.trim);}
- if(h.style==='pigtails'){
- ellipse(10,-68,4,3,h.trim);
- poly([[-20,-66],[-27,-70],[-26,-61],[-19,-64]],h.trim);
- poly([[20,-66],[27,-70],[26,-61],[19,-64]],h.trim);
- }else if(h.style==='tuft'){poly([[-8,-75],[-4,-84],[1,-76],[8,-81],[9,-73]],h.light);}
+ const height=88,width=height*art.width/art.height;
+ ctx.translate(0,-Math.abs(Math.sin(phase))*1.5);
+ ctx.drawImage(art,-width/2,-height*.96,width,height);
  ctx.restore();
 }
 function snowman(x,y){
@@ -146,9 +124,9 @@ function signpost(x,y,label){
  box(-27,-43,54,18,3,'#f1d18e');ctx.font='bold 10px system-ui';ctx.textAlign='center';ctx.fillStyle='#493b30';ctx.fillText(label,0,-30);ctx.restore();
 }
 function scenery(){
- let objects=map.obstacles.map(([x,y,s],i)=>({y,draw:()=>{if(map.id==='snow'&&i<5)house(x,y,s,true);else if(map.id==='meadow'&&i===3)house(x,y,s,false);else tree(x,y,s,map.id==='snow');}}));
+ let objects=map.obstacles.map(([x,y,s],i)=>({y,draw:()=>{if(map.id==='snow'&&i<5)house(x,y,s,true);else if((map.id==='meadow'||map.id==='alphabet')&&i===3)house(x,y,s,false);else tree(x,y,s,map.id==='snow');}}));
  if(map.id==='snow')objects.push({y:350,draw:()=>snowman(890,350)});
- objects.push({y:390,draw:()=>signpost(330,390,'TRAIL')});
+ objects.push({y:390,draw:()=>signpost(330,390,map.id==='alphabet'?'Ж':'TRAIL')});
  const got=saved.collected[map.id]||[];
  map.stars.forEach(([x,y],i)=>{if(!got.includes(i))objects.push({y,draw:()=>{ellipse(x,y+4,15,5,'#33463532');ellipse(x,y-15,20,20,'#fff2a85c');star(x,y-15,15,'#b97b26');star(x,y-17,12,'#ffe27d');}});});
  objects.push({y:pos.y,draw:()=>character(pos.x,pos.y,hero,1.35,walking?last*.014:0,face)});
@@ -179,18 +157,16 @@ function refresh(){
  document.querySelectorAll('[data-hero]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.hero===hero.id)));
  document.querySelectorAll('[data-map]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.map===map.id)));
 }
-const eggThemesForUI={meadow:'Daisy Gardens',lake:'Crystal Crossing',snow:'Frosty Peaks'};
+const eggThemesForUI={alphabet:'Alphabet Trail',meadow:'Daisy Gardens',lake:'Crystal Crossing',snow:'Frosty Peaks'};
 function travel(m){
  if(eggActive&&!egg.setCourse(m.id,hero.id)){toast('Deliver your carried egg before changing courses.');return;}
  map=m;saved.map=m.id;pos={x:m.spawn[0],y:m.spawn[1]};target=null;keys.clear();fp?.setWorld(m.id,hero.id);save();refresh();(eggActive?$('#eggworld'):firstActive?$('#fpworld'):canvas).focus();toast(eggActive?eggThemesForUI[m.id]:m.name);}
 heroes.forEach(h=>{let b=document.createElement('button');b.className='choice';b.dataset.hero=h.id;
- if(characterArt[h.id]){const img=document.createElement('img');img.src=characterArt[h.id];img.alt='';img.className='hero-art';b.append(img,document.createTextNode(h.name));}
- else{let c=document.createElement('canvas');c.width=c.height=100;b.append(c,document.createTextNode(h.name));
-  const p=c.getContext('2d'),previous=ctx;ctx=p;ellipse(50,50,48,48,'#dceee5');character(50,88,h,1.05);ctx=previous;}
+ const img=document.createElement('img');img.src=preview(h.id).toDataURL();img.alt='';img.className='hero-art';b.append(img,document.createTextNode(h.name));
  $('#heroes').append(b);
  b.addEventListener('click',()=>{hero=h;saved.hero=h.id;fp?.setWorld(map.id,h.id,true);egg?.setCourse(map.id,h.id);save();refresh();(eggActive?$('#eggworld'):firstActive?$('#fpworld'):canvas).focus();});
 });
-const icons=['🌿','🏞️','❄️'];
+const icons=['🌿','🏞️','❄️','🔤'];
 maps.forEach((m,i)=>{let b=document.createElement('button');b.className='choice';b.dataset.map=m.id;b.innerHTML='<span class="mapicon" aria-hidden="true">'+icons[i]+'</span>'+m.name+'<small>'+m.subtitle+'</small>';$('#maps').append(b);b.onclick=()=>travel(m);});
 const movement=new Set(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','w','a','s','d']);
 function normalized(k){return k.length===1?k.toLowerCase():k;}
@@ -237,3 +213,4 @@ function setMode(want){
 $('#eggmode').onclick=enterEgg;$('#topmode').onclick=()=>setMode(false);$('#fpmode').onclick=()=>setMode(true);$('#lock').onclick=()=>fp?.lock();
 $('#next-guide').onclick=()=>fp?.cycleTarget();
 refresh();enterEgg();requestAnimationFrame(frame);
+

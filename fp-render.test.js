@@ -11,7 +11,7 @@ test('software renderer draws when WebGL is unavailable',()=>{
   r.setWorld(world,id,'bobi');
   r.render({x:world.spawn[0],z:world.spawn[1],yaw:0,pitch:0,world,got:[],time:1});
  }
- assert.equal(frames,3);assert.ok(visible);r.dispose();
+ assert.equal(frames,Object.keys(fpWorlds).length);assert.ok(visible);r.dispose();
 });
 import {eggCourses} from './egg-core.js';
 test('egg courses render through the software fallback',()=>{
@@ -23,5 +23,6 @@ test('egg courses render through the software fallback',()=>{
   r.setWorld(world,id,'bibi');
   r.render({x:4,z:15,eyeY:1.48,yaw:.85,pitch:-.1,world,got:[],time:1,eggState:{delivered:[],carry:null,pets:[1,0,0]}});
  }
- assert.equal(frames,3);r.dispose();
+ assert.equal(frames,Object.keys(eggCourses).length);r.dispose();
 });
+
