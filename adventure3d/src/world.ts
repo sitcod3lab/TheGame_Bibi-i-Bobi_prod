@@ -1,3 +1,4 @@
+import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {ball,box,spike,tube,makeActor,type Actor} from './models';
@@ -24,11 +25,11 @@ function ring(p:T.Object3D,c:number,r:number,t:number,x:number,y:number,z:number
 }
 function flatten(root:T.Group){
  root.updateMatrixWorld(true);
- const lowSphere=new T.SphereGeometry(1,12,8),lowBox=new T.BoxGeometry(1,1,1);
+ const lowSphere=new T.SphereGeometry(1,12,8),lowBox=new RoundedBoxGeometry(1,1,1,1,.115);
  const buckets=new Map<T.Material,{geos:T.BufferGeometry[];shadow:boolean}>();
  root.traverse(o=>{if(o instanceof T.Mesh&&!Array.isArray(o.material)){
-  const source=o.geometry.type==='SphereGeometry' && o.geometry.parameters?.radius===1 ? lowSphere : o.geometry.type==='RoundedBoxGeometry'?lowBox:o.geometry;
-  const g=source.index?source.toNonIndexed():source.clone();
+  const source=o.geometry.type==='SphereGeometry' && o.geometry.parameters?.radius===1 ? lowSphere : o.geometry instanceof RoundedBoxGeometry?lowBox:o.geometry;
+  const g=source.clone();if(!g.index)g.setIndex(Array.from({length:g.attributes.position.count},(_,i)=>i));
   for(const key of Object.keys(g.attributes))if(!['position','normal','uv'].includes(key))g.deleteAttribute(key);
   g.applyMatrix4(o.matrixWorld);
   const b=buckets.get(o.material)||{geos:[],shadow:false};b.geos.push(g);b.shadow||=o.castShadow;buckets.set(o.material,b);
@@ -43,7 +44,15 @@ export function createWorld(id:ZoneId):World {
  const H=(x:number,z:number)=>height(x,z,id);
  const terrain=new T.PlaneGeometry(46,46,64,64);terrain.rotateX(-Math.PI/2);
  const pos=terrain.attributes.position;
- for(let i=0;i<pos.count;i++)pos.setY(i,H(pos.getX(i),pos.getZ(i))-.05);
+ for(let i=0;i<pos.count;i++){
+  const x=pos.getX(i),z=pos.getZ(i);
+  let y=H(x,z)-.05;
+  if(['forest','snow','ohrid','dino'].includes(id)){
+   const cx=id==='forest'||id==='dino'?8:7,cz=id==='snow'||id==='forest'?-5:-6,r=id==='ohrid'?5:id==='dino'?3.1:2.7;
+   if(Math.hypot(x-cx,z-cz)<r+.55)y=Math.min(y,H(cx,cz)-.05);
+  }
+  pos.setY(i,y);
+ }
  terrain.computeVertexNormals();
  const groundMat=mat(zone.color,'grain').clone();
  if(groundMat.map){groundMat.map=groundMat.map.clone();groundMat.map.repeat.set(24,24);groundMat.bumpMap=groundMat.map;groundMat.bumpScale=.009;}
@@ -52,7 +61,7 @@ export function createWorld(id:ZoneId):World {
  for(let i=0;i<48;i++){
   const z=21-i*.88,x=Math.sin(z*.18)*2;
   for(const side of [-1,1]){
-   const stone=box(staticG,id==='snow'?0xbad1dd:id==='mine'?0x907999:0xc5a77b,x+side*.43,H(x,z)+.006,z,.79,.085,.75,'grain');
+   const stone=box(staticG,id==='snow'?0xbad1dd:id==='mine'?0x907999:0xc5a77b,x+side*.43,H(x+side*.43,z)-.013,z,.835,.081,.818,'grain');
    stone.rotation.y=Math.cos(i*4)*.09;
   }
  }
@@ -66,6 +75,7 @@ export function createWorld(id:ZoneId):World {
    ball(staticG,alien?0x9a79de:0x67ae53,x,y+2,z,1.05,1.05,1.02,'grain');
    for(let j=0;j<4;j++){const a=j*1.57;ball(staticG,alien?0x6ebfc8:0x82c75e,x+Math.cos(a)*.62,y+1.85+(j%2)*.36,z+Math.sin(a)*.62,.62,.68,.62,'grain');}
    if(!alien)for(let j=0;j<3;j++){const a=j*2.1;ball(staticG,0xf5b862,x+Math.cos(a)*.91,y+1.65,z+Math.sin(a)*.91,.14,.14,.14);}
+   for(let j=0;j<9;j++){const a=j*2.399;ball(staticG,alien?0x72ccbf:j%2?0x539541:0x91c942,x+.91*Math.cos(a),y+1.77+j%3*.34,z+.91*Math.sin(a),.47,.46,.46);}
   } obstacle(x,z,.66);
  }
  function mushroom(x:number,z:number){
@@ -168,7 +178,69 @@ export function createWorld(id:ZoneId):World {
   const y=H(x,z);box(staticG,0x719b54,x,y+.10,z,.035,.2,.035);
   ball(staticG,id==='snow'?0xe5f6ff:id==='zaz'?0xe5a0f1: j%2?0xf4a6b8:0xffdb78,x,y+.23,z,.105,.08,.105);
  }
+ // Layered horizon and landmarks outside the walking boundary.
+ const winter=id==='snow',space=id==='zaz',rock=id==='mine'||id==='dino';
+ for(let i=0;i<46;i++){
+  const a=i*2.39996,r=25+random()*5,x=r*Math.sin(a),z=r*Math.cos(a);
+  if(id==='garage'){
+   if(i<4){
+    const wall=group(staticG);wall.rotation.y=i*Math.PI/2;
+    for(let j=-3;j<=3;j++){
+     box(wall,0x31576a,j*7,3,-23.8,7,6,.4);
+     box(wall,0x87cddd,j*7,3.8,-23.54,6,3.3,.15);
+     for(const dx of [-3,0,3])box(wall,0xe4b269,j*7+dx,3.8,-23.42,.13,3.5,.14);
+     box(wall,0xdf9550,j*7,6,-23.55,7,.32,.64);
+    }
+   }
+  }else if(rock){
+   const h=3+random()*7;
+   const cliff=box(staticG,id==='mine'?(i%2?0x675478:0x847095):(i%2?0xc47d56:0xa85842),x,h*.36,z,5,h,5,'stone');cliff.rotation.y=a;
+   for(let k=0;k<2;k++)ball(staticG,id==='mine'?0x82769d:0xd99361,x+Math.cos(a)*k,h*.8,z,2.4,1.25,2.5);
+  }else{
+   if(id==='ohrid'&&x>0&&z<0)continue;
+   const h=3+random()*4;
+   spike(staticG,space?0x705ca2:winter?0x628da0:i%2?0x32775d:0x48925c,x,h*.41,z,2.7,h,2.7);
+   spike(staticG,space?0xbe8fcf:winter?0xf2faff:0x619f58,x,h*.72,z,1.8,h*.7,1.8);
+  }
+ }
+ if(id==='ohrid'){
+  for(let j=0;j<5;j++)house(-18+j*5,-20);
+  for(let i=0;i<34;i++){const a=i*2.4;ball(staticG,i%2?0xc4b697:0x839e95,7+5.15*Math.sin(a),H(7,-6)+.15,-6+5.15*Math.cos(a),.29,.15,.23);}
+ }
+ if(id==='mine'){
+  for(const z of [5,-5,-15]){
+   for(const s of [-1,1]){box(staticG,0x805336,s*4,2,z,.48,4,.5,'wood');obstacle(s*4,z,.35);box(staticG,0xb78455,s*3.25,3.3,z,.32,2,.36,'wood').rotation.z=s*.74;}
+   box(staticG,0x926346,0,4,z,9,.5,.55,'wood');
+   for(const x of [-2,2])ball(staticG,mat(0xffab4d,'',1.5),x,3.54,z,.19,.24,.19);
+  }
+ }
+ if(id==='garage'){
+  for(let i=0;i<3;i++){
+   const g=group(staticG,6+i*3,0,-4);box(g,0x285161,0,.55,0,2,1.1,1.15,'metal');box(g,0xdca066,0,1.15,0,2.25,.17,1.3,'wood');
+   for(let j=0;j<3;j++){box(g,0x599193,0,.2+.32*j,.59,1.82,.27,.06);box(g,0xffcd6f,0,.2+.32*j,.64,.46,.045,.08);}
+   for(let j=0;j<5;j++)ball(g,0xf7b84a,-.65+.32*j,1.38,0,.135,.15,.14,'metal');
+   obstacle(6+i*3,-4,1.04);
+  }
+ }
+ if(id==='forest'||id==='snow'||id==='zaz'){
+  for(const [x,z] of [[-6,12],[6,12],[-8,5],[9,5],[-3,-8],[4,-12]])tree(x,z,winter,space);
+  for(const s of [-1,1])for(let j=0;j<5;j++){
+   const x=s*(3.25+j*.84),z=10-j*.17;
+   box(staticG,0xb17342,x,H(x,z)+.42,z,.155,.86,.16,'wood');
+   if(j<4)for(const dy of [.27,.64])box(staticG,0xe7b274,x+s*.42,H(x,z)+dy,z-.085,.91,.117,.12,'wood').rotation.y=s*.2;
+   obstacle(x,z,.29);
+  }
+ }
+ for(const s of [-1,1]){
+  const x=s*1.11,z=11;
+  box(staticG,0x31546a,x,H(0,z)+.15,z,.56,.32,.67,'stone');
+  box(staticG,0xe1a847,x,H(0,z)+.34,z,.42,.095,.53,'metal');
+ }
  const portal=group(root,0,H(0,11),11);
+ for(let i=0;i<13;i++){
+  const a=i*Math.PI/12;
+  ball(portal,mat(i%3===0?0xffdd82:0x94ffff,'',.6),1.27*Math.cos(a),1.16+1.27*Math.sin(a),.055,.064,.064,.064);
+ }
  ring(portal,0x69d9d3,1.08,.13,0,1.16,0);
  ring(portal,0xffcf70,1.25,.065,0,1.16,0);
  const glow=new T.Mesh(new T.CircleGeometry(.97,48),new T.MeshBasicMaterial({color:0x7ee9e3,transparent:true,opacity:.23,side:T.DoubleSide,depthWrite:false}));glow.position.y=1.16;portal.add(glow);
@@ -180,7 +252,7 @@ export function createWorld(id:ZoneId):World {
   return [0,6];
  }
  const pickups:Pickup[]=[],tokens=makeTokens();
- const points=[[-4,7],[4,3],[-5,-1],[5,-5],[-3,-11],[10,7],[-10,6],[1,-15],[-12,-12]];
+ const points=[[-4,7],[4,3],[-5,-1],[5,-5],[-3,-11],[10,7],[-10,6],[1,-15]];
  points.forEach(([xx,zz],index)=>{
   const [x,z]=find(xx,zz,.6),g=group(root,x,H(x,z)+1.1,z);
   if(index<5){
@@ -201,7 +273,7 @@ export function createWorld(id:ZoneId):World {
  return {group:root,obstacles:obs,pickups,people,portal,
   animate(t,done){
    landscape.animate(t);
-   for(const p of pickups){p.group.visible=!done.includes(p.index);p.group.rotation.y=t*.75;p.group.position.y=H(p.x,p.z)+1.1+Math.sin(t*2+p.index)*.12;}
+   for(const p of pickups){p.group.visible=!done.includes(p.index);p.group.rotation.y=p.index<5?.25*Math.sin(t*1.3):t*.75;p.group.position.y=H(p.x,p.z)+1.1+Math.sin(t*2+p.index)*.12;}
    people.forEach((p,i)=>{
     const home=homes[i],wanders=p.id==='turtle'||p.id==='frog'||['zazi','zina','zik','zuf','zuli'].includes(p.id);
     if(wanders){
@@ -217,8 +289,8 @@ export function createWorld(id:ZoneId):World {
    people.forEach(p=>p.actor.dispose());tokens.dispose();landscape.dispose();
    staticG.traverse(o=>{if(o instanceof T.Mesh)o.geometry.dispose();});
    groundMat.map?.dispose();groundMat.dispose();
-   portal.traverse(o=>{if(o instanceof T.Mesh){o.geometry.dispose();if(o.material instanceof T.MeshBasicMaterial)o.material.dispose();}});
-   pickups.forEach(p=>p.group.traverse(o=>{if(o instanceof T.Mesh && !['SphereGeometry','RoundedBoxGeometry','ConeGeometry','TubeGeometry'].includes(o.geometry.type))o.geometry.dispose();}));
+   portal.traverse(o=>{if(o instanceof T.Mesh&&o.geometry.type!=='SphereGeometry'){o.geometry.dispose();if(o.material instanceof T.MeshBasicMaterial)o.material.dispose();}});
+   pickups.forEach(p=>p.group.traverse(o=>{if(o instanceof T.Mesh && !['SphereGeometry','BoxGeometry','RoundedBoxGeometry','ConeGeometry','TubeGeometry'].includes(o.geometry.type))o.geometry.dispose();}));
    root.removeFromParent();
   }};
 }

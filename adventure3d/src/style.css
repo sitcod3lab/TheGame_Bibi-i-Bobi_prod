@@ -17,3 +17,19 @@ dialog{color:#f9f3df;border-radius:22px;width:min(650px,calc(100% - 24px));max-h
  .hud-top{align-items:center}.nav{flex-basis:100%;justify-content:space-around;margin-left:0}
  .nav button{min-width:44px;min-height:44px}.location{top:112px}
 }
+#stars{color:#ffda79;font-size:13px}
+.overlay{align-items:center;background:linear-gradient(90deg,#092f3a9c,transparent 57%);padding:5vw}
+.overlay .title-card{background:none;border:0;box-shadow:none;backdrop-filter:none;padding:0;width:38vw;text-shadow:0 2px 5px #17384955}
+.title-card h1{font-size:clamp(39px,6.6vw,110px);font-weight:950;line-height:.98;letter-spacing:-.055em;color:#fff9e8;text-shadow:0 .06em #183e4a,0 7px 20px #183e4a55}
+.title-card em{font-style:normal;color:#ffdb6b;font-size:1.23em}
+.title-card p{font-size:clamp(14px,1.5vw,24px);font-weight:700;color:white;margin:22px 0}
+.title-card small{color:#fff;font-weight:600}.eyebrow{display:inline-block;border:1px solid #e8f9ff60;background:#173949db;border-radius:99px;padding:9px 14px;letter-spacing:.13em}
+#play{border:2px solid #fff4b2;min-width:205px;font-size:20px;border-radius:40px;box-shadow:0 5px #b36c28,0 11px 24px #17384942;transition:transform .17s}
+#play:hover{transform:translateY(-3px)}
+@media(max-aspect-ratio:94/100){
+.overlay{align-items:end;justify-content:center;padding-bottom:5vh;background:linear-gradient(0deg,#12343aeb,transparent 56%)}
+.overlay .title-card{width:100%;text-align:center}
+.title-card h1{font-size:clamp(32px,9vw,54px);margin:8px 0}.title-card br{display:none}.title-card em:before{content:' '}.title-card p{margin:12px auto;font-size:15px}.title-card small{font-size:11px}.eyebrow{display:none}
+}
+@media(max-height:500px){.title-card small,.eyebrow{display:none}.title-card h1{font-size:11vh}.title-card p{margin:10px 0}.overlay{padding:3vw}#play{min-width:140px;font-size:16px;padding:9px 13px}}
+@media(max-width:700px){#hero-name{max-width:78px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.nav{flex-basis:100%;justify-content:space-around}.location{top:108px}.nav button{min-height:44px;min-width:44px}.quest span{display:grid}#toast{top:150px}}

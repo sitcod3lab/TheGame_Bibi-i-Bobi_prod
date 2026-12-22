@@ -14,14 +14,14 @@ function texture(kind:string):T.CanvasTexture {
  } else if(kind==='spots'){
   for(let i=0;i<50;i++){g.fillStyle='#a58251';g.beginPath();g.ellipse(rand()*128,rand()*128,3+rand()*5,3+rand()*5,rand()*3,0,Math.PI*2);g.fill();}
  } else {
-  for(let i=0;i<3000;i++){const v=155+Math.floor(rand()*100);g.fillStyle='rgb('+v+','+v+','+v+')';g.fillRect(rand()*128,rand()*128,1+rand()*2,1+rand()*2);}
+  for(let i=0;i<3000;i++){const v=208+Math.floor(rand()*44);g.fillStyle='rgb('+v+','+v+','+v+')';g.fillRect(rand()*128,rand()*128,1+rand()*2,1+rand()*2);}
  }
- const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(2,2);textures.set(kind,t);return t;
+ const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(kind==="spots"?1:2,kind==="spots"?1:2);textures.set(kind,t);return t;
 }
 export function mat(color:number,kind='',glow=0):T.MeshStandardMaterial {
  const key=color+':'+kind+':'+glow;let m=mats.get(key);if(m)return m;
- const tex=kind?texture(kind):null;
- m=new T.MeshStandardMaterial({color,roughness:kind==='metal'?.28:kind==='water'?.2:.74,metalness:kind==='metal'?.6:0,
+ const tex=kind&&!['iris','metal','water'].includes(kind)?texture(kind):null;
+ m=new T.MeshStandardMaterial({color,roughness:kind==='iris'?.12:kind==='metal'?.25:kind==='water'?.2:.74,metalness:kind==='metal'?.25:0,
  map:tex,bumpMap:tex,bumpScale:kind==='fabric'?.018:kind==='wood'?.045:.025,emissive:color,emissiveIntensity:glow});
  mats.set(key,m);return m;
 }

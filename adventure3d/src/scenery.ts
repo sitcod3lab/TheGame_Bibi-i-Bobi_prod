@@ -38,7 +38,7 @@ export function scenery(root:T.Group,id:ZoneId,H:(x:number,z:number)=>number){
  const grassMat=new T.MeshStandardMaterial({color:0xffffff,side:T.DoubleSide,roughness:1});owned.push(grassMat);
  const grass=new T.InstancedMesh(grassGeo,grassMat,950),dummy=new T.Object3D();
  let count=0;
- for(let i=0;i<950;i++){
+ for(let i=0;i<950&&id!=="garage"&&id!=="mine";i++){
   const x=(rand()-.5)*42,z=(rand()-.5)*42;
   if(Math.abs(x-Math.sin(z*.18)*2)<1.8||Math.abs(x)<2&&z>8)continue;
   dummy.position.set(x,H(x,z)-.03,z);dummy.rotation.y=rand()*Math.PI*2;
@@ -46,7 +46,7 @@ export function scenery(root:T.Group,id:ZoneId,H:(x:number,z:number)=>number){
   const palette=id==='snow'?[0xd6eaf2,0xb6d6df]:id==='zaz'?[0x9ca4d8,0x83c7be]:id==='dino'?[0xb1aa55,0x859849]:[0x6a9c4d,0x86b965];
   grass.setColorAt(count,new T.Color(palette[i%2]));count++;
  }
- grass.count=count;grass.receiveShadow=true;root.add(grass);
+ grass.count=count;grass.receiveShadow=true;if(count)root.add(grass);
  const rippleGroup=new T.Group();root.add(rippleGroup);
  const ripples:T.Mesh[]=[];
  const water=id==='forest'?[8,-5,2.7]:id==='dino'?[8,-6,3.1]:id==='ohrid'?[7,-6,5]:id==='snow'?[7,-5,2.7]:null;

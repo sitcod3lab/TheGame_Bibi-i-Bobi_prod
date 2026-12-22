@@ -62,3 +62,20 @@ The browser smoke test runs against the built offline file and covers the portal
 - [Interview with the creators](https://portret.digital/razgovor-so-produczentite-na-svetot-na-bibi-makedonska-edukativna-platforma-so-svetski-kvalitet/)
 
 This is an unofficial prototype. No episode footage, official models, music or voice recordings are bundled.
+
+## HQ asset export
+
+The game renders the models directly from the character and scenery builders. To export matching glTF 2.0 binaries, use Node 24 with an installed Chromium browser.
+
+```sh
+CHROMIUM_PATH=/path/to/chromium node scripts/export.mjs Characters Worlds
+```
+
+The exporter writes 22 animated characters and seven landscape scenes into exports/. Each character uses articulated transform nodes with Idle, Walk and Wave clips. These are rigid parts, without a skinned skeleton. World exports omit NPCs, quest pickups, sky, lights, game logic and camera. Use the running game for those. Scene viewers should support EXT_mesh_gpu_instancing to display grass. In Blender, use File → Import → glTF 2.0.
+
+## Research notes
+
+- The [series catalogue](https://svetotnabibi.mk/images/uploaded/Novogodishen-katalog-2025.pdf#page=26) identifies characters including Bibi, Bobi, Zazi, Zina, Zhizhi, Daro, R1 and Fi. The catalogue also lists additional figures beyond the current playable roster.
+- The [publisher's earlier catalogue](https://svetotnabibi.mk/images/uploaded/katalog-fev-2021.pdf#page=6) identifies Planet Zaz.
+- The [North Macedonia Film Agency catalogue](https://filmfund.gov.mk/wp-content/uploads/2023/05/Katalog_MK_Films_2022-23.pdf#page=96) documents the lake adventure. The [picture-book synopsis](https://lococroco.mk/produkt/1330999) identifies Ohrid.
+- Layouts, accessories and color decisions are adaptations of the supplied game. These sources establish names and themes, without providing measured maps or production models.

@@ -22,16 +22,16 @@ try{renderer=new T.WebGLRenderer({antialias:true,alpha:false,powerPreference:'hi
 catch{const e=$('#error');title.hidden=true;e.hidden=false;e.textContent='3D приказот не е достапен. Вклучи WebGL или пробај друг прелистувач.';return;}
 renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,window.innerWidth<700?1.4:2));
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
-renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;renderer.outputColorSpace=T.SRGBColorSpace;
+renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;renderer.outputColorSpace=T.SRGBColorSpace;
 sceneHost.append(renderer.domElement);
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(55,1,.08,100);
-const hemi=new T.HemisphereLight(0xfff0d4,0x829ac2,2);scene.add(hemi);
-const sun=new T.DirectionalLight(0xffe0ae,2.5);sun.position.set(12,24,9);sun.castShadow=true;
+const hemi=new T.HemisphereLight(0xfff4e3,0x9d9ac2,1.74);scene.add(hemi);
+const sun=new T.DirectionalLight(0xffdeb0,2.84);sun.position.set(12,24,9);sun.castShadow=true;
 sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-25,right:25,top:25,bottom:-25,near:1,far:70});sun.shadow.camera.updateProjectionMatrix();sun.shadow.bias=-.0004;sun.shadow.normalBias=.035;scene.add(sun);
-const rim=new T.DirectionalLight(0xc2e5ff,1.2);rim.position.set(-12,9,-14);scene.add(rim);
+const rim=new T.DirectionalLight(0xc2e5ff,1.7);rim.position.set(-12,9,-14);scene.add(rim);
 const skyMat=new T.ShaderMaterial({side:T.BackSide,toneMapped:false,uniforms:{top:{value:new T.Color(0x87c9ec)},bottom:{value:new T.Color(0xffe6c8)}},
  vertexShader:'varying float h; void main(){h=position.y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
- fragmentShader:'uniform vec3 top; uniform vec3 bottom; varying float h; void main(){gl_FragColor=vec4(mix(bottom,top,clamp(h/50.+.42,0.,1.)),1.); #include <tonemapping_fragment>\n#include <colorspace_fragment>\n}'.replace('; #include',';\n#include')});
+ fragmentShader:'uniform vec3 top; uniform vec3 bottom; varying float h; void main(){gl_FragColor=vec4(mix(bottom,top,smoothstep(-6.,30.,h)),1.); #include <tonemapping_fragment>\n#include <colorspace_fragment>\n}'.replace('; #include',';\n#include')});
 const sky=new T.Mesh(new T.SphereGeometry(75,32,16),skyMat);scene.add(sky);
 let world:World|undefined,actor:Actor|undefined;
 let zone:ZoneId=saved.zone,hero:HeroId=saved.hero;
@@ -43,6 +43,38 @@ for(let i=0;i<120;i++){motesPos[i*3]=Math.sin(i*78.23)*20;motesPos[i*3+1]=.5+(i*
 motesGeo.setAttribute('position',new T.BufferAttribute(motesPos,3));
 const moteMat=new T.PointsMaterial({color:0xffdd99,size:.07,transparent:true,opacity:.65,depthWrite:false});
 const motes=new T.Points(motesGeo,moteMat);scene.add(motes);
+const cast=[makeActor('bibi'),makeActor('bobi'),makeActor('zhizhi')];
+const shadowCanvas=document.createElement('canvas');shadowCanvas.width=shadowCanvas.height=128;
+const brush=shadowCanvas.getContext('2d')!,fade=brush.createRadialGradient(64,64,1,64,64,64);
+fade.addColorStop(0,'rgba(39,30,45,.56)');fade.addColorStop(.42,'rgba(40,26,37,.29)');fade.addColorStop(1,'rgba(35,20,40,0)');brush.fillStyle=fade;brush.fillRect(0,0,128,128);
+const dark=new T.CanvasTexture(shadowCanvas),shadeMat=new T.MeshBasicMaterial({map:dark,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}),shadeGeo=new T.PlaneGeometry(1.4,.86);
+function shade(){const o=new T.Mesh(shadeGeo,shadeMat);o.rotation.x=-Math.PI/2;scene.add(o);return o;}
+const shadows=cast.map(()=>shade()),playerShadow=shade();
+for(const a of cast)scene.add(a.root);
+function intro(t:number){
+ const portrait=camera.aspect<.94;
+ const center=portrait?0:.42;
+ const offset=portrait?0:Math.min(1.45,camera.aspect*.66);
+ const d=portrait?Math.max(3.8,3.23/camera.aspect):Math.max(3.5,5.07/camera.aspect);
+ const dx=Math.sin(t*.32)*.095;
+ camera.position.set(center-offset+dx,1.36,15+d);
+ camera.lookAt(center-offset,portrait?.37:1.08,15);
+ cast.forEach((a,i)=>{
+  const xx=center+[-.12,.81,-1.03][i],zz=[15.18,15,14.77][i];
+  const base=height(xx,zz,zone)+.025;
+  a.root.position.set(xx,base,zz);a.root.rotation.y=[-.11,-.48,.13][i]+dx*.3;
+  if(i===2)a.root.scale.setScalar(1.19);
+  a.update(t+i*.41,0,0,i===1?.76+.17*Math.sin(4*t):.05);
+  shadows[i].position.set(xx,base+.015,zz);
+ });
+}
+function endIntro(){
+ for(const a of cast){a.root.removeFromParent();a.dispose();}
+ for(const sh of shadows)sh.removeFromParent();
+ if(actor)actor.root.visible=true;
+ if(world){world.portal.visible=true;for(const p of world.people)p.actor.root.visible=true;}
+}
+
 function resize(){const w=window.innerWidth,h=window.innerHeight;renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();}
 window.addEventListener('resize',resize);resize();
 function setHero(id:HeroId){
@@ -56,16 +88,16 @@ function setZone(id:ZoneId){
  zone=id;saved.zone=id;world=createWorld(id);scene.add(world.group);
  const info=zones.find(z=>z.id===id)!;
  scene.background=new T.Color(info.sky);scene.fog=new T.FogExp2(info.sky,.018);
- skyMat.uniforms.top.value.setHex(info.sky);skyMat.uniforms.bottom.value.setHex(id==='snow'?0xe3f2ff:0xffe6c8);
+ skyMat.uniforms.top.value.setHex(({forest:0x52b9ec,garage:0x61add2,zaz:0x784ab6,dino:0xf69362,ohrid:0x339fdd,mine:0x53426c,snow:0x528dc7})[id]);skyMat.uniforms.bottom.value.setHex(id==='zaz'?0xffb8cc:id==='mine'?0xc3a2ec:0xfff2d5);
  x=0;z=15;y=height(x,z,id);yaw=0;pitch=.12;vy=0;grounded=true;coyote=.12;idle=0;
  camPos.set(0,y+2.6,20);setHero(hero);$('#location').textContent=info.name;
  $('#letter').textContent=info.letter;$('#quest-name').textContent='Буквата '+info.letter;updateProgress();save();
 }
 function updateProgress(){
- const n=saved.progress[zone]?.length||0;$('#progress').textContent=n+'/8 · '+(saved.quests.includes(zone)?'Квиз ✓':'Разговор');
+ $('#stars').textContent='★ '+saved.stickers.length;const n=saved.progress[zone]?.length||0;$('#progress').textContent=n+'/8 · '+(saved.quests.includes(zone)?'Квиз ✓':'Разговор');
 }
 function celebrate(){
- if(finishSticker(saved)){
+ if(finishSticker(saved)){updateProgress();
   if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
    const burst=document.createElement('div');burst.className='confetti';burst.setAttribute('aria-hidden','true');
    for(let i=0;i<36;i++){const star=document.createElement('i');star.textContent='✦';star.style.setProperty('--x',Math.random()*100+'%');star.style.setProperty('--delay',Math.random()*.45+'s');star.style.color=['#ffce70','#80e3cb','#f5a9d7'][i%3];burst.append(star);}
@@ -106,10 +138,10 @@ function openPanel(kind:string){
   const info=zones.find(z=>z.id===zone)!;
   if(world&&nearbyPerson>=0)$('#panel-title').textContent=heroNames[world.people[nearbyPerson].id];
   const p=document.createElement('p');p.textContent='Кој збор почнува на буквата '+info.letter+'?';content.append(p);
-  const opts=[info.word,'Море','Куќа'].filter((v,i,a)=>a.indexOf(v)===i);
+  const opts=['Море','Куќа'];opts.splice((zoneIds.indexOf(zone)+nearbyPerson+1)%3,0,info.word);
   for(const word of opts)add(word,()=>{
    if(word===info.word){questComplete(saved);save();updateProgress();closePanel();sound.collect();message('Точно! Одлично!');celebrate();}
-   else message('Пробај повторно!');
+   else p.textContent='Пробај повторно! Побарај збор на '+info.letter+'.';
   });
  }
  if(!panel.open)panel.showModal();
@@ -131,7 +163,7 @@ function interact(){
 }
 function jump(){if(active&&!paused)jumpQueued=true;}
 window.addEventListener('keydown',e=>{
- if((e.target as HTMLElement)?.matches('button')&&[' ','Enter'].includes(e.key))return;
+ if((e.target as HTMLElement)?.matches('button')&&e.key==='Enter')return;
  const k=e.key.toLowerCase();
  if(['arrowup','arrowdown','arrowleft','arrowright',' ','w','a','s','d','shift','e','q','r','m'].includes(k)&&active&&!paused)e.preventDefault();
  if(!active||paused)return;keys.add(k);
@@ -152,7 +184,7 @@ stickEl.addEventListener('pointermove',e=>{if(e.pointerId===stickId)moveStick(e)
 for(const ev of ['pointerup','pointercancel'])stickEl.addEventListener(ev,()=>{stickId=-1;stick.x=stick.y=0;knob.style.transform='';});
 $('#jump-touch').addEventListener('pointerdown',e=>{e.preventDefault();jump();});
 $('#use-touch').addEventListener('pointerdown',e=>{e.preventDefault();interact();});
-$('#play').addEventListener('click',()=>{sound.unlock();sound.click();active=true;title.hidden=true;hud.hidden=false;last=0;});
+$('#play').addEventListener('click',()=>{sound.unlock();sound.click();active=true;endIntro();title.hidden=true;hud.hidden=false;last=0;});
 $('#sound').setAttribute('aria-pressed',String(saved.sound));
 $('#sound').classList.toggle('muted',!saved.sound);
 const mini=$<HTMLCanvasElement>('#mini'),mc=mini.getContext('2d')!;
@@ -165,7 +197,7 @@ function minimap(){
   mc.fillStyle='#a6f0df';for(const p of world.people){mc.beginPath();mc.arc(X(p.x),Z(p.z),3,0,7);mc.fill();}
  }
  mc.strokeStyle='#7de9e4';mc.lineWidth=3;mc.beginPath();mc.arc(X(0),Z(11),5,0,7);mc.stroke();
- mc.translate(X(x),Z(z));mc.rotate(-yaw);mc.fillStyle='white';mc.beginPath();mc.moveTo(0,-7);mc.lineTo(5,5);mc.lineTo(-5,5);mc.closePath();mc.fill();mc.restore();
+ mc.translate(X(x),Z(z));mc.rotate(yaw);mc.fillStyle='white';mc.beginPath();mc.moveTo(0,-7);mc.lineTo(5,5);mc.lineTo(-5,5);mc.closePath();mc.fill();mc.restore();
 }
 function update(dt:number){
  if(!world||!actor)return;
@@ -184,19 +216,27 @@ function update(dt:number){
  if(y<=floor){y=floor;vy=0;grounded=true;}else grounded=false;
  const moving=Math.hypot(dx,dz)>0.0001;
  if(moving){const target=Math.atan2(dx,dz),a=actor.root.rotation.y;actor.root.rotation.y+=Math.atan2(Math.sin(target-a),Math.cos(target-a))*Math.min(1,dt*12);idle=0;}else idle+=dt;
- actor.root.position.set(x,y,z);actor.update(elapsed,moving?speed/5.8:0,grounded?0:Math.max(0,vy)/5,0);
+ playerShadow.position.set(x,floor+.045,z);playerShadow.scale.setScalar(1/(1+Math.max(0,y-floor)*.65));actor.root.position.set(x,y,z);actor.update(elapsed,moving?speed/5.8:0,grounded?0:Math.max(0,vy)/5,0);
  const done=saved.progress[zone]||[];nearPick=-1;nearbyPerson=-1;
  for(const p of world.pickups)if(!done.includes(p.index)&&Math.hypot(x-p.x,z-p.z)<1.45){nearPick=p.index;break;}
  for(let i=0;i<world.people.length;i++)if(Math.hypot(x-world.people[i].x,z-world.people[i].z)<1.7){nearbyPerson=i;break;}
  nearPortal=Math.hypot(x,z-11)<1.5;
- const label=nearPick>=0?'E · Собери':nearPortal?'E · Портал':nearbyPerson>=0?'E · '+heroNames[world.people[nearbyPerson].id]:idle>8?'Следи ги светкавите букви ✦':'';
+ let hint='';
+ if(idle>6){
+  const remaining=world.pickups.filter(o=>!done.includes(o.index));
+  const targets=remaining.length?remaining:saved.quests.includes(zone)?[{x:0,z:11}]:world.people;
+  const nearest=targets.reduce((a,b)=>Math.hypot(x-a.x,z-a.z)<Math.hypot(x-b.x,z-b.z)?a:b);
+  const angle=Math.atan2(nearest.x-x,z-nearest.z)-yaw;
+  hint='↑↗→↘↓↙←↖'[(Math.round(angle*4/Math.PI)%8+8)%8]+'  '+(remaining.length?'Следен предмет':saved.quests.includes(zone)?'Портал':'Разговор')+' · '+Math.ceil(Math.hypot(x-nearest.x,z-nearest.z))+' м';
+ }
+ const label=nearPick>=0?'E · Собери':nearPortal?'E · Портал':nearbyPerson>=0?'E · '+heroNames[world.people[nearbyPerson].id]:hint;
  if(prompt.textContent!==label){prompt.textContent=label;prompt.hidden=!label;}
  motes.position.y=Math.sin(elapsed*.7)*.22;minimap();
 }
 function render(now:number){
  frame=requestAnimationFrame(render);const dt=stepDelta(last?(now-last)/1000:0);last=now;
- if(document.hidden)return;update(dt);
- if(!active){const a=now*.00010;camera.position.set(Math.sin(a)*6,3.0,15+Math.cos(a)*6);camera.lookAt(0,1,13);}
+ if(document.hidden||paused)return;update(dt);
+ if(!active){intro(elapsed);}
  else{
   const fx=Math.sin(yaw),fz=-Math.cos(yaw),dist=4.5;
   let d=dist;
@@ -208,10 +248,10 @@ function render(now:number){
  }
  sky.position.copy(camera.position);renderer.render(scene,camera);
 }
-setZone(zone);prompt.hidden=true;frame=requestAnimationFrame(render);
+setZone(zone);if(actor)actor.root.visible=false;if(world){world.portal.visible=false;for(const p of world.people)p.actor.root.visible=false;}prompt.hidden=true;frame=requestAnimationFrame(render);
 // Optional integration point for authorized custom GLB assets.
 Object.assign(window,{loadCharacterModel:async(id:HeroId,url:string)=>{if(!allHeroes.includes(id))throw Error('Unknown character');await loadCharacterModel(id,url);if(id===hero)setHero(id);}});
-window.addEventListener('pagehide',()=>{cancelAnimationFrame(frame);world?.dispose();actor?.dispose();sound.dispose();renderer.dispose();motesGeo.dispose();moteMat.dispose();sky.geometry.dispose();skyMat.dispose();disposeModels();disposeMaterials();},{once:true});
+window.addEventListener('pagehide',()=>{cancelAnimationFrame(frame);dark.dispose();shadeGeo.dispose();shadeMat.dispose();world?.dispose();actor?.dispose();sound.dispose();renderer.dispose();motesGeo.dispose();moteMat.dispose();sky.geometry.dispose();skyMat.dispose();disposeModels();disposeMaterials();},{once:true});
 
 }
 boot();

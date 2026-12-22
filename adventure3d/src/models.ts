@@ -80,7 +80,10 @@ export function makeActor(id:HeroId):Actor {
   const h=old?0xd9d3bb:id==='fi'?0x7e4a9c:hair,shirt=id==='bibi'?cloth:id==='bobi'?cloth:id==='fi'?0x9965bb:0xb95246;
   ball(body,shirt,0,.98,0,.29,.33,.19,'fabric');
   if(female){const m=new T.Mesh(new T.CylinderGeometry(.22,.37,.40,24),mat(shirt,'fabric'));custom.add(m.geometry);m.position.y=.83;m.scale.z=.72;m.castShadow=true;body.add(m);ball(body,trim,.14,.83,.17,.065,.07,.025);}
-  else {ball(body,0x456b9c,0,.77,0,.23,.17,.15,'fabric');if(id==='bobi')for(let j=0;j<3;j++)box(body,trim,0,.91+j*.105,.157,.40,.035,.04,'fabric');}
+  else {ball(body,0x456b9c,0,.77,0,.23,.17,.15,'fabric');if(id==='bobi')for(let j=0;j<3;j++){
+    const y=.884+j*.10,k=Math.sqrt(1-((y-.98)/.33)**2);
+    tube(body,0x2e7949,Array.from({length:13},(_,i)=>{const a=(i-6)*.153;return [.29*k*Math.sin(a),y,.19*k*Math.cos(a)];}),.017);
+   }}
   ball(body,skin,0,1.19,0,.095,.12,.095);
   ball(head,h,0,.33,-.05,.33,.36,.29);
   ball(head,skin,0,.29,.055,.285,.30,.25);
@@ -88,13 +91,13 @@ export function makeActor(id:HeroId):Actor {
    ball(head,skin,side*.28,.28,.0,.07,.09,.06);
    const eye=group(head,side*.112,.31,.268);eyes.push(eye);
    ball(eye,0xfff4e5,0,0,0,.092,.113,.043);
-   ball(eye,mat(id==='bibi'?0x328fb9:0x628747,'metal'),0,0,.035,.052,.076,.027);
+   ball(eye,mat(id==='bibi'?0x2388c3:0x628747,'iris'),0,0,.035,.052,.076,.027);
    ball(eye,0x242033,0,0,.054,.027,.049,.014);
    ball(eye,mat(0xffffff,'',.5),-.018,.042,.067,.016,.019,.009);
-   ball(head,0xe89682,side*.18,.20,.243,.062,.028,.019);
-   const brow=ball(head,h,side*.115,.45,.26,.09,.024,.028);brow.rotation.z=side*-.15;
+   ball(head,0xe89682,side*.178,.20,.237,.05,.022,.012);
+   const brow=ball(head,h,side*.115,.455,.241,.078,.015,.022);brow.rotation.z=side*-.15;
   }
-  ball(head,skin,0,.25,.31,.048,.043,.05);
+  ball(head,skin,0,.25,.30,.037,.033,.039);
   tube(head,0xa55750,[[-.06,.16,.282],[0,.135,.295],[.06,.16,.282]],.014);
   for(let i=0;i<4;i++){const lock=ball(head,h,-.21+i*.13,.51,.14,.12,.11,.17);lock.rotation.z=-.5;}
   if(id==='bobi'){
@@ -142,7 +145,7 @@ export function makeActor(id:HeroId):Actor {
   const h=giraffe?1.65:snow?1.0: .95;
   head.position.y=h;
   if(giraffe){
-   ball(body,mat(c,'spots'),0,.76,0,.34,.32,.24);
+   ball(body,mat(c,'spots'),0,.737,0,.347,.346,.261);
    ball(body,mat(c,'spots'),0,1.23,0,.16,.48,.16);
    head.position.y=1.65;
    tail=group(body,0,.78,-.17);tube(tail,0xc78b3f,[[0,0,0],[0,-.13,-.28],[.04,-.29,-.34]],.035);
@@ -178,10 +181,71 @@ export function makeActor(id:HeroId):Actor {
    ball(eye,mat(0xffffff,'',.3),-.016,.037,.056,.017,.020,.01);
    if(!giraffe)ball(head,0xf0a891,s*.20,.13,.206,.06,.03,.025);
   }
-  if(!snow)tube(head,0x895349,[[-.07,.095,.24],[0,.072,.26],[.07,.095,.24]],.014);
+  if(!snow&&!giraffe)tube(head,0x895349,[[-.07,.095,.24],[0,.072,.26],[.07,.095,.24]],.014);
   for(const s of [-1,1]){
    const a=group(body,s*.32,.83,0);arms.push(a);ball(a,c,0,-.12,0,.10,.20,.10);ball(a,c,0,-.29,0,.10,.10,.10);
-   const l=group(body,s*.16,.46,0);legs.push(l);ball(l,c,0,-.18,0,.10,.21,.11);ball(l,c,0,-.38,.055,.14,.09,.19);
+   const l=group(body,s*.16,.46,0);legs.push(l);ball(l,c,0,-.158,0,.106,.244,.113);ball(l,c,0,-.38,.055,.14,.09,.19);
+  }
+ }
+ root.name=id;body.name='Body';head.name='Head';
+ arms.forEach((a,i)=>a.name='Arm'+i);legs.forEach((a,i)=>a.name='Leg'+i);eyes.forEach((a,i)=>a.name='Eye'+i);
+ if(tail)tail.name='Tail';if(extra)extra.name='Crest';
+ const cream=0xffe5ac,ink=0x362331;
+ if(human){
+  head.scale.setScalar(1.08);
+  for(const s of [-1,1]){
+   ball(head,0xe79b7a,s*.298,.275,.041,.035,.054,.025);
+   tube(head,ink,[[s*.047,.38,.30],[s*.108,.416,.289],[s*.173,.389,.28],[s*.20,.36,.266]],.009);
+   if(id==='bibi'||id==='fi')tube(head,ink,[[s*.186,.376,.277],[s*.211,.381,.274],[s*.229,.4,.269]],.008);
+   const shoe=legs[s<0?0:1];box(shoe,0xfff1db,0,-.735,.053,.209,.055,.37);
+   ball(body,cream,s*.081,1.174,.138,.095,.055,.043,'fabric').rotation.z=s*.3;
+  }
+  if(id==='bibi'){
+   for(const s of [-1,1]){
+    const ribbon=ball(head,0xc75195,s*.105,.635,.073,.117,.079,.059,'fabric');ribbon.rotation.z=s*.32;
+    tube(head,0x3b3044,[[s*.20,.533,.216],[s*.27,.452,.145],[s*.28,.31,.082]],.038);
+   }
+   ball(head,0xffbe42,0,.639,.116,.053,.054,.047);
+   for(let i=0;i<5;i++){let a=i*1.2566;ball(body,0xfff4da,.14+.047*Math.cos(a),.83+.047*Math.sin(a),.196,.027,.027,.021);}
+   ball(body,0xffae28,.14,.83,.21,.026,.026,.02);
+   const hem=new T.Mesh(new T.CylinderGeometry(.361,.373,.032,40,1,true),mat(0xca589b,'fabric'));custom.add(hem.geometry);hem.position.y=.65;hem.scale.z=.73;body.add(hem);
+  }
+  if(id==='bobi'){
+   box(body,0xb2753e,0,.89,-.278,.28,.195,.072,'wood');box(body,0xe3a957,0,.957,-.32,.28,.069,.025);
+   box(body,0xefd38f,0,.92,-.346,.047,.067,.023,'metal');
+   ball(head,cream,0,.627,.218,.075,.071,.024);ball(head,0x2d785c,0,.63,.24,.036,.036,.013);
+  }
+  if(id==='dzhemail'){ball(head,0xe7a42c,0,.55,0,.36,.24,.33);ball(head,0xfbca54,0,.51,.036,.397,.045,.38);ball(head,0x314052,0,.635,.312,.112,.112,.047);ball(head,mat(0xffe092,'',.8),0,.635,.352,.079,.079,.027);}
+  if(id==='alfej')for(const s of [-1,1]){const pts=Array.from({length:17},(_,i)=>[s*.115+.105*Math.cos(i*Math.PI/8),.31+.115*Math.sin(i*Math.PI/8),.344]);tube(head,0x976d43,pts,.012);}
+  if(id==='fi')ball(head,0x5f3879,0,.55,0,.46,.045,.41);
+  if(id==='santa'){spike(head,0xc93933,.02,.785,0,.28,.39,.26);ball(head,0xffefd6,.02,.99,0,.088,.088,.088);}
+ } else if(id==='r1'){
+  box(body,ink,0,.8,.2,.36,.21,.045);
+  for(let i=0;i<4;i++)box(body,mat(i===3?0xffbb47:0x63ede0,'',.7),-.113+i*.075,.8,.23,.044,.116,.017);
+  for(const s of [-1,1])ball(head,0x4c909e,s*.348,.203,0,.063,.121,.126,'metal');
+ }else{
+  const animal=['vera','leona','kuki','wolfie','bocko'].includes(id);
+  if(animal){
+   for(const s of [-1,1]){
+    ball(head,cream,s*.062,.111,.232,.095,.072,.067);
+    if(id==='kuki')ball(head,0x64402e,s*.297,.26,.023,.097,.205,.118).rotation.z=s*.32;
+    if(id==='leona')ball(head,0xf7c975,s*.225,.427,.02,.116,.117,.071);
+   }
+   ball(head,ink,0,.163,.289,.059,.043,.034);
+  }
+  if(id==='zhizhi'){
+   for(const s of [-1,1])ball(head,0xb0683f,s*.087,.082,.447,.023,.016,.018);
+   tube(head,0x85452f,[[-.088,.012,.443],[0,-.018,.458],[.088,.012,.443]],.009);
+   for(let i=0;i<7;i++)ball(body,0xa45630,0,1+i*.103,-.146,.061,.08,.055);
+  }else if(id==='gogo'){for(let i=0;i<3;i++)ball(body,ink,0,.78-i*.17,.285+i*.055,.041,.041,.041);}
+  else if(id!=='turtle')ball(body,cream,0,.626,.207,.246,.252,.091,'fabric');
+  if(id==='daro')for(const s of [-1,1]){ball(head,0x3d814f,s*.088,.188,.425,.024,.018,.017);spike(head,cream,s*.104,.051,.367,.029,.076,.03).rotation.x=Math.PI;}
+  if(['zazi','zina','zik','zuf','zuli'].includes(id)){
+   const k=['zazi','zina','zik','zuf','zuli'].indexOf(id);
+   for(let i=0;i<=k;i++){let x=(i-k/2)*.066;ball(body,0x695289,x,.65,.298,.023,.027,.017);}
+   for(const s of [-1,1])ball(head,0xffdda2,s*.308,.265,.064,.057,.069,.046);
+   if(k===1||k===4)for(const s of [-1,1])ball(head,k===1?0xf06481:0x9648ad,.15+s*.058,.492,.164,.071,.044,.046).rotation.z=s*.34;
+   if(k===2)for(let i=0;i<3;i++)spike(head,0x76569e,-.077+i*.077,.545,.088,.056,.135,.069);
   }
  }
  const batched=batchActor(root);
@@ -191,7 +255,7 @@ export function makeActor(id:HeroId):Actor {
   body.position.y=.015*Math.sin(t*3)+Math.abs(Math.sin(phase))*.035*walk+Math.max(0,air)*.03;
   body.scale.set(1+Math.max(0,air)*.025,1-Math.max(0,air)*.04,1);
   legs.forEach((l,i)=>l.rotation.x=Math.sin(phase+i*Math.PI)*.62*walk);
-  arms.forEach((a,i)=>{a.rotation.x=Math.sin(phase+i*Math.PI)*.48*walk;a.rotation.z=(i?1:-1)*(.08+(i===1?wave*.95:0));});
+  arms.forEach((a,i)=>{a.rotation.x=-Math.sin(phase+i*Math.PI)*.48*walk;a.rotation.z=(i?1:-1)*(.08+(i===1?wave*.95:0));});
   head.rotation.y=baseHead+Math.sin(t*1.3)*.045;head.rotation.z=Math.sin(t*1.8)*.025;
   const blink=(t%4.7)>4.52?.10:1;eyes.forEach(e=>e.scale.y=blink);
   if(tail)tail.rotation.y=Math.sin(t*(3+speed*3))*.27;
