@@ -1,0 +1,12 @@
+import {readFile,writeFile} from 'node:fs/promises';
+import {resolve,basename} from 'node:path';
+const dir=resolve('dist');
+let html=await readFile(resolve(dir,'index.html'),'utf8');
+const script=html.match(/<script[^>]*src="([^"]+)"[^>]*><\/script>/);
+const css=html.match(/<link[^>]*href="([^"]+\.css)"[^>]*>/);
+if(!script||!css)throw Error('Missing build assets');
+const js=await readFile(resolve(dir,'assets',basename(script[1])),'utf8');
+const style=await readFile(resolve(dir,'assets',basename(css[1])),'utf8');
+html=html.replace(script[0],()=>'<script type="module">'+js.replace(/<\/script/gi,'<\\/script')+'</script>');
+html=html.replace(css[0],()=>'<style>'+style+'</style>');
+await writeFile(resolve(dir,'Bibi_Storybook_Adventure.html'),html);
