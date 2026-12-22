@@ -1,3 +1,5 @@
+import {art} from './portraits';
+function picture(key:string){const img=new Image();img.alt='';img.draggable=false;img.src=art[key];return img;}
 import * as T from 'three';
 import './style.css';
 import {makeActor,loadCharacterModel,disposeModels,type Actor} from './models';
@@ -25,13 +27,34 @@ renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
 renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;renderer.outputColorSpace=T.SRGBColorSpace;
 sceneHost.append(renderer.domElement);
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(55,1,.08,100);
-const hemi=new T.HemisphereLight(0xfff4e3,0x9d9ac2,1.74);scene.add(hemi);
-const sun=new T.DirectionalLight(0xffdeb0,2.84);sun.position.set(12,24,9);sun.castShadow=true;
+const hemi=new T.HemisphereLight(0xfff8e8,0xb7a0db,2.06);scene.add(hemi);
+const sun=new T.DirectionalLight(0xffe3bd,2.42);sun.position.set(12,24,9);sun.castShadow=true;
 sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-25,right:25,top:25,bottom:-25,near:1,far:70});sun.shadow.camera.updateProjectionMatrix();sun.shadow.bias=-.0004;sun.shadow.normalBias=.035;scene.add(sun);
-const rim=new T.DirectionalLight(0xc2e5ff,1.7);rim.position.set(-12,9,-14);scene.add(rim);
+const rim=new T.DirectionalLight(0xffdf95,2.18);rim.position.set(-12,9,-14);scene.add(rim);
 const skyMat=new T.ShaderMaterial({side:T.BackSide,toneMapped:false,uniforms:{top:{value:new T.Color(0x87c9ec)},bottom:{value:new T.Color(0xffe6c8)}},
- vertexShader:'varying float h; void main(){h=position.y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
- fragmentShader:'uniform vec3 top; uniform vec3 bottom; varying float h; void main(){gl_FragColor=vec4(mix(bottom,top,smoothstep(-6.,30.,h)),1.); #include <tonemapping_fragment>\n#include <colorspace_fragment>\n}'.replace('; #include',';\n#include')});
+ vertexShader:'varying vec3 v; void main(){v=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+ fragmentShader:`uniform vec3 top;uniform vec3 bottom;varying vec3 v;
+ void main(){
+  vec3 dir=normalize(v);
+  float h=dir.y;
+  vec3 col=mix(bottom,top,smoothstep(-.04,.46,h));
+  float u=atan(dir.x,-dir.z);
+  float light=distance(dir,normalize(vec3(.46,.37,-1.)));
+  col=mix(col,vec3(1.,.87,.53),.7*exp(-light*6.));
+  col=mix(col,vec3(1.,.98,.77),1.-smoothstep(.044,.047,light));
+  for(int i=0;i<2;i++){
+   float t=float(i);
+   float a=u*8.+t*3.6;
+   float dx=fract(a)-.5;
+   float cy=.18+.118*t+.06*sin(floor(a)*7.65);
+   float cloud=length(vec2(dx*.22,h-cy+.008));
+   cloud=min(cloud,length(vec2((dx+.20)*.18,h-cy+.019))+.012);
+   cloud=min(cloud,length(vec2((dx-.21)*.18,h-cy+.022))+.015);
+   col=mix(col,vec3(1.,.969,.857),(1.-smoothstep(.036,.041,cloud))*smoothstep(-.045,-.03,h-cy)*(.77-.26*t));
+  }
+  gl_FragColor=vec4(col,1.);
+  #include <colorspace_fragment>
+ }`});
 const sky=new T.Mesh(new T.SphereGeometry(75,32,16),skyMat);scene.add(sky);
 let world:World|undefined,actor:Actor|undefined;
 let zone:ZoneId=saved.zone,hero:HeroId=saved.hero;
@@ -54,16 +77,16 @@ for(const a of cast)scene.add(a.root);
 function intro(t:number){
  const portrait=camera.aspect<.94;
  const center=portrait?0:.42;
- const offset=portrait?0:Math.min(1.45,camera.aspect*.66);
- const d=portrait?Math.max(3.8,3.23/camera.aspect):Math.max(3.5,5.07/camera.aspect);
+ const offset=portrait?0:Math.min(1.45,camera.aspect*.67);
+ const d=portrait?Math.max(3.8,3.23/camera.aspect):Math.max(3.73,5.37/camera.aspect);
  const dx=Math.sin(t*.32)*.095;
  camera.position.set(center-offset+dx,1.36,15+d);
  camera.lookAt(center-offset,portrait?.37:1.08,15);
  cast.forEach((a,i)=>{
-  const xx=center+[-.12,.81,-1.03][i],zz=[15.18,15,14.77][i];
+  const xx=center+[-.11,.89,-1.20][i],zz=[15.18,15,14.77][i];
   const base=height(xx,zz,zone)+.025;
   a.root.position.set(xx,base,zz);a.root.rotation.y=[-.11,-.48,.13][i]+dx*.3;
-  if(i===2)a.root.scale.setScalar(1.19);
+  if(i===2)a.root.scale.setScalar(1.16);
   a.update(t+i*.41,0,0,i===1?.76+.17*Math.sin(4*t):.05);
   shadows[i].position.set(xx,base+.015,zz);
  });
@@ -80,15 +103,15 @@ window.addEventListener('resize',resize);resize();
 function setHero(id:HeroId){
  if(actor){actor.root.removeFromParent();actor.dispose();}
  hero=id;saved.hero=id;actor=makeActor(id);scene.add(actor.root);actor.root.position.set(x,height(x,z,zone),z);
- $('#hero-name').textContent=heroNames[id];$('#portrait').textContent=heroNames[id][0];save();
+ $('#hero-name').textContent=heroNames[id];$('#portrait').replaceChildren(picture(id));save();
 }
 function setZone(id:ZoneId){
  if(!zoneIds.includes(id))return;
  if(world){world.dispose();world.group.removeFromParent();}
  zone=id;saved.zone=id;world=createWorld(id);scene.add(world.group);
  const info=zones.find(z=>z.id===id)!;
- scene.background=new T.Color(info.sky);scene.fog=new T.FogExp2(info.sky,.018);
- skyMat.uniforms.top.value.setHex(({forest:0x52b9ec,garage:0x61add2,zaz:0x784ab6,dino:0xf69362,ohrid:0x339fdd,mine:0x53426c,snow:0x528dc7})[id]);skyMat.uniforms.bottom.value.setHex(id==='zaz'?0xffb8cc:id==='mine'?0xc3a2ec:0xfff2d5);
+ scene.background=new T.Color(info.sky);scene.fog=new T.FogExp2(info.sky,.026);
+ skyMat.uniforms.top.value.setHex(({forest:0x1acde5,garage:0x61add2,zaz:0x784ab6,dino:0xf69362,ohrid:0x339fdd,mine:0x53426c,snow:0x528dc7})[id]);skyMat.uniforms.bottom.value.setHex(id==='zaz'?0xffb8cc:id==='mine'?0xc3a2ec:0xffddab);
  x=0;z=15;y=height(x,z,id);yaw=0;pitch=.12;vy=0;grounded=true;coyote=.12;idle=0;
  camPos.set(0,y+2.6,20);setHero(hero);$('#location').textContent=info.name;
  $('#letter').textContent=info.letter;$('#quest-name').textContent='Буквата '+info.letter;updateProgress();save();
@@ -109,15 +132,23 @@ let viewer:ReturnType<typeof showcase>|undefined;
 function clearViewer(){viewer?.dispose();viewer=undefined;}
 function openPanel(kind:string){
  if(!active)return;
- clearViewer();paused=true;keys.clear();stick.x=stick.y=0;content.replaceChildren();
+ clearViewer();paused=true;keys.clear();stick.x=stick.y=0;content.replaceChildren();content.dataset.kind=kind;
  const heading:Record<string,string>={maps:'Карта на светови',heroes:'Ликови',album:'Албум со сликички',help:'Помош',quest:'Разговор'};
  $('#panel-title').textContent=heading[kind]||'Авантура';
  const add=(label:string,action:()=>void,detail='')=>{
   const b=document.createElement('button');b.className='card';const strong=document.createElement('strong');strong.textContent=label;b.append(strong);
   if(detail){const small=document.createElement('small');small.textContent=detail;b.append(small);}
-  b.addEventListener('click',()=>{sound.click();action();});content.append(b);
+  b.addEventListener('click',()=>{sound.click();action();});content.append(b);return b;
  };
- if(kind==='maps')for(const z of zones)add(z.name,()=>{if(z.id!==zone)setZone(z.id);closePanel();message(z.name);},z.letter+' · '+(z.id===zone?'Тука':'Патувај'));
+ if(kind==='maps'||kind==='album')for(const z of zones){
+  const album=kind==='album',earned=saved.stickers.includes(z.id);
+  const label=(album?(earned?'✦ ':'☆ '):'')+z.name;
+  const detail=album?(earned?'Сликичка отклучена':'Собери 8 предмети и реши квиз'):z.letter+' · '+(z.id===zone?'Тука':'Патувај');
+  const card=add(label,()=>{if(z.id!==zone)setZone(z.id);closePanel();message(z.name);},detail);
+  card.prepend(picture(z.id));card.classList.toggle('selected',zone===z.id);
+  card.classList.toggle('locked',album&&!earned);
+  card.title='Патувај · '+z.name;
+ }
  if(kind==='heroes'){
   let selected=hero;
   const stage=document.createElement('div');stage.className='showcase';content.append(stage);
@@ -126,11 +157,10 @@ function openPanel(kind:string){
   const choose=document.createElement('button');choose.className='primary';choose.textContent='Избери лик';content.append(choose);
   const buttons=new Map<HeroId,HTMLButtonElement>();
   const refresh=()=>{bio.textContent=heroNames[selected]+' · '+bios[selected];for(const [id,b] of buttons){b.classList.toggle('selected',id===selected);b.setAttribute('aria-pressed',String(id===selected));}};
-  for(const id of allHeroes){const b=document.createElement('button');b.className='card';b.textContent=heroNames[id];buttons.set(id,b);grid.append(b);b.addEventListener('click',()=>{selected=id;viewer?.select(id);refresh();sound.click();});}
+  for(const id of allHeroes){const b=document.createElement('button');b.className='card';b.textContent=heroNames[id];b.prepend(picture(id));buttons.set(id,b);grid.append(b);b.addEventListener('click',()=>{selected=id;viewer?.select(id);refresh();sound.click();});}
   choose.addEventListener('click',()=>{setHero(selected);closePanel();});refresh();
   try{viewer=showcase(stage,selected);}catch{stage.textContent='3D прегледот не е достапен.';}
  }
- if(kind==='album')for(const z of zones)add(saved.stickers.includes(z.id)?'✦ '+z.name:'☆ '+z.name,()=>{},saved.stickers.includes(z.id)?'Сликичка отклучена':'Собери 8 предмети и реши квиз');
  if(kind==='help'){
   const p=document.createElement('p');p.textContent='WASD / стрелки — движење. Shift — трчање. Space — скок. E — разговор, портал или собирање. Влечи за камерата. M — звук. На допир користи го џојстикот и копчињата. Собери 5 букви и 3 предмети, па реши го квизот со ликот.';content.append(p);
  }
@@ -216,7 +246,7 @@ function update(dt:number){
  if(y<=floor){y=floor;vy=0;grounded=true;}else grounded=false;
  const moving=Math.hypot(dx,dz)>0.0001;
  if(moving){const target=Math.atan2(dx,dz),a=actor.root.rotation.y;actor.root.rotation.y+=Math.atan2(Math.sin(target-a),Math.cos(target-a))*Math.min(1,dt*12);idle=0;}else idle+=dt;
- playerShadow.position.set(x,floor+.045,z);playerShadow.scale.setScalar(1/(1+Math.max(0,y-floor)*.65));actor.root.position.set(x,y,z);actor.update(elapsed,moving?speed/5.8:0,grounded?0:Math.max(0,vy)/5,0);
+ playerShadow.position.set(x,floor+.045,z);playerShadow.scale.setScalar(1/(1+Math.max(0,y-floor)*.65));actor.root.position.set(x,y,z);wave=Math.max(0,wave-dt);actor.update(elapsed,moving?speed/5.8:0,grounded?0:Math.max(0,vy)/5,wave*(1+.28*Math.sin(18*elapsed)));
  const done=saved.progress[zone]||[];nearPick=-1;nearbyPerson=-1;
  for(const p of world.pickups)if(!done.includes(p.index)&&Math.hypot(x-p.x,z-p.z)<1.45){nearPick=p.index;break;}
  for(let i=0;i<world.people.length;i++)if(Math.hypot(x-world.people[i].x,z-world.people[i].z)<1.7){nearbyPerson=i;break;}

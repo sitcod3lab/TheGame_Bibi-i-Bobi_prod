@@ -5,7 +5,7 @@ export const heroNames = {
 } as const;
 export type HeroId = keyof typeof heroNames;
 export const zones = [
- {id:'forest',name:'Волшебната шума',letter:'Ж',word:'Жаба',color:0x8ac77c,sky:0xbde8fa},
+ {id:'forest',name:'Волшебната шума',letter:'Ж',word:'Жаба',color:0x72c95a,sky:0x95ddd8},
  {id:'garage',name:'Гаражата на Боби',letter:'Р',word:'Робот',color:0xd3b28a,sky:0xffe3ad},
  {id:'zaz',name:'Планетата Заз',letter:'Ѕ',word:'Ѕвезда',color:0xa692d4,sky:0xb6a7ed},
  {id:'dino',name:'Оазата на диносаурусите',letter:'Ж',word:'Жирафа',color:0xd4ab68,sky:0xf7ce98},

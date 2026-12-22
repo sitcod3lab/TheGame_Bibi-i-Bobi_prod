@@ -31,7 +31,7 @@ function batchActor(root:T.Group):T.BufferGeometry[]{
  function visit(parent:T.Object3D){
   for(const child of [...parent.children])if(!(child instanceof T.Mesh))visit(child);
   const byMaterial=new Map<T.Material,T.Mesh[]>();
-  for(const child of parent.children)if(child instanceof T.Mesh&&!Array.isArray(child.material)){
+  for(const child of parent.children)if(child instanceof T.Mesh&&child.geometry.hasAttribute("uv")&&!Array.isArray(child.material)){
    const list=byMaterial.get(child.material)||[];list.push(child);byMaterial.set(child.material,list);
   }
   for(const [material,list] of byMaterial){
@@ -72,7 +72,7 @@ export function makeActor(id:HeroId):Actor {
  }
 
  const root=new T.Group(),body=group(root),head=group(body,0,1.15,0),arms:T.Group[]=[],legs:T.Group[]=[],eyes:T.Group[]=[];
- const skin=0xf2be98,hair=id==='bibi'?0x252333:0x984c32,cloth=id==='bibi'?0xf8c541:0x75b94e,trim=id==='bibi'?0xa55cbc:0x38814f;
+ const skin=0xffc2ac,hair=id==='bibi'?0x252333:0x824029,cloth=id==='bibi'?0xffad19:0x18b2ad,trim=id==='bibi'?0x724c92:0x38814f;
  let tail:T.Group|undefined,extra:T.Group|undefined;
  const human=['bibi','bobi','fi','santa','alfej','dzhemail'].includes(id);
  if(human){
@@ -82,31 +82,61 @@ export function makeActor(id:HeroId):Actor {
   if(female){const m=new T.Mesh(new T.CylinderGeometry(.22,.37,.40,24),mat(shirt,'fabric'));custom.add(m.geometry);m.position.y=.83;m.scale.z=.72;m.castShadow=true;body.add(m);ball(body,trim,.14,.83,.17,.065,.07,.025);}
   else {ball(body,0x456b9c,0,.77,0,.23,.17,.15,'fabric');if(id==='bobi')for(let j=0;j<3;j++){
     const y=.884+j*.10,k=Math.sqrt(1-((y-.98)/.33)**2);
-    tube(body,0x2e7949,Array.from({length:13},(_,i)=>{const a=(i-6)*.153;return [.29*k*Math.sin(a),y,.19*k*Math.cos(a)];}),.017);
+    tube(body,0x106788,Array.from({length:13},(_,i)=>{const a=(i-6)*.153;return [.29*k*Math.sin(a),y,.19*k*Math.cos(a)];}),.017);
    }}
   ball(body,skin,0,1.19,0,.095,.12,.095);
-  ball(head,h,0,.33,-.05,.33,.36,.29);
-  ball(head,skin,0,.29,.055,.285,.30,.25);
+  const lead=id==='bibi'||id==='bobi';
+  ball(head,h,0,.334,-.062,.316,.341,.298);
+  ball(head,skin,0,.29,.055,.295,.307,.25);
   for(const side of [-1,1]){
-   ball(head,skin,side*.28,.28,.0,.07,.09,.06);
-   const eye=group(head,side*.112,.31,.268);eyes.push(eye);
-   ball(eye,0xfff4e5,0,0,0,.092,.113,.043);
-   ball(eye,mat(id==='bibi'?0x2388c3:0x628747,'iris'),0,0,.035,.052,.076,.027);
-   ball(eye,0x242033,0,0,.054,.027,.049,.014);
-   ball(eye,mat(0xffffff,'',.5),-.018,.042,.067,.016,.019,.009);
-   ball(head,0xe89682,side*.178,.20,.237,.05,.022,.012);
-   const brow=ball(head,h,side*.115,.455,.241,.078,.015,.022);brow.rotation.z=side*-.15;
+   ball(head,skin,side*.28,.265,.0,.071,.083,.065);
+   const eye=group(head,side*.115,.299,.266);eyes.push(eye);
+   eye.rotation.y=side*.22;
+   ball(eye,0xfffcf5,0,0,0,.094,.105,.043);
+   ball(eye,mat(id==='bibi'?0x169ee5:0x43a26f,'iris'),-side*.009,-.006,.036,.064,.070,.022);
+   ball(eye,0x15203c,-side*.009,-.006,.052,.043,.049,.012);
+   ball(eye,mat(0xffffff,'',.8),-.024,.02,.066,.016,.017,.009);
+   ball(eye,mat(0xffffff,'',.8),.012,-.029,.066,.008,.008,.005);
+   const cheek=ball(head,0xff9587,side*.19,.193,.226,.047,.032,.011);cheek.rotation.y=side*.66;cheek.rotation.x=.37;
+   tube(head,h,[[side*.048,.439,.264],[side*.104,.466,.244],[side*.159,.455,.222],[side*.18,.435,.204]],.007);
   }
-  ball(head,skin,0,.25,.30,.037,.033,.039);
-  tube(head,0xa55750,[[-.06,.16,.282],[0,.135,.295],[.06,.16,.282]],.014);
-  for(let i=0;i<4;i++){const lock=ball(head,h,-.21+i*.13,.51,.14,.12,.11,.17);lock.rotation.z=-.5;}
+  ball(head,0xf5ac8b,0,.229,.297,.027,.021,.023);
+  // Project the smile onto the ellipsoid so the corners follow the cheeks.
+  function smileBand(col:number,w:number,yt:(u:number)=>number,yb:(u:number)=>number,d:number){
+   const v:number[]=[],ix:number[]=[];
+   for(let j=0;j<=24;j++){
+    const u=j/12-1,x=w*u;
+    for(const y of [yt(u),yb(u)])v.push(x,y,.055+.25*Math.sqrt(Math.max(0,1-(x/.295)**2-((y-.29)/.307)**2))+d);
+    const k=2*j;if(j)ix.push(k-2,k-1,k,k,k-1,k+1);
+   }
+   const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(v,3));geo.setIndex(ix);geo.computeVertexNormals();custom.add(geo);head.add(new T.Mesh(geo,mat(col)));
+  }
+  smileBand(0x661f38,.116,u=>.163+.026*u*u,u=>.087+.102*u*u,.005);
+  smileBand(0xfffbec,.097,u=>.16+.019*u*u,u=>.139+.04*u*u,.008);
+  smileBand(0xff646b,.061,u=>.119-.004*u*u,u=>.092+.023*u*u,.009);
+  function curl(parent:T.Group,pts:number[][],width:number,depth:number){
+   const curve=new T.CatmullRomCurve3(pts.map(([x,y,z])=>new T.Vector3(x,y,z)));
+   const geo=new T.TubeGeometry(curve,26,1,14,false),p=geo.attributes.position;
+   for(let i=0;i<p.count;i++){
+    const t=Math.floor(i/15)/26,c=curve.getPointAt(t),r=.008+Math.pow(Math.sin(Math.PI*t),.73)*(1.3-.69*t);
+    p.setXYZ(i,c.x+(p.getX(i)-c.x)*width*r,c.y+(p.getY(i)-c.y)*width*r,c.z+(p.getZ(i)-c.z)*depth*r);
+   }
+   geo.computeVertexNormals();custom.add(geo);const mesh=new T.Mesh(geo,mat(h));mesh.castShadow=true;parent.add(mesh);
+  }
+  if(lead){
+   curl(head,[[.21,.524,.113],[.087,.575,.166],[-.126,.549,.183],[-.255,.439,.109]],.056,.062);
+   if(id==='bobi'){
+    curl(head,[[-.06,.561,0],[.096,.714,0],[.044,.887,.008],[-.076,.933,.016]],.088,.093);
+    curl(head,[[.04,.603,.029],[-.099,.744,.025],[-.219,.768,.006]],.061,.061);
+    curl(head,[[.06,.595,.005],[.201,.69,-.012],[.225,.79,-.038]],.047,.055);
+   }
+  }else for(let i=0;i<4;i++)ball(head,h,-.21+i*.13,.51,.14,.12,.11,.17).rotation.z=-.5;
   if(id==='bobi'){
-   ball(head,0x548a56,0,.58,-.035,.32,.13,.29);
-   ball(head,0x6fa467,0,.53,.23,.28,.045,.19);
    box(body,0x9c693d,0,.92,-.18,.35,.38,.17,'fabric');
    for(const side of [-1,1])box(body,0x8a663f,side*.18,1.02,.13,.045,.22,.035,'fabric');
   }
-  if(id==='bibi'){extra=group(head,0,.65,-.13);ball(extra,trim,0,0,0,.11,.09,.11);ball(extra,h,.02,.10,-.10,.17,.20,.16);ball(extra,h,.05,-.03,-.18,.13,.18,.12);
+  if(id==='bibi'){extra=group(head,0,.65,-.13);ball(extra,trim,0,0,0,.11,.09,.11);curl(extra,[[0,-.04,0],[-.146,.133,-.043],[-.344,.164,-.085],[-.42,.325,-.067]],.126,.123);
+   curl(extra,[[0,0,.008],[-.175,.062,.014],[-.3,.072,-.025],[-.38,.115,.008]],.069,.084);
    for(const side of [-1,1]){const bow=ball(head,trim,side*.075,.61,-.02,.085,.058,.05);bow.rotation.z=side*.4;}
    for(let j=0;j<3;j++)ball(body,0xffe49b,0,1.08-j*.09,.18,.022,.022,.018);
   }
@@ -122,7 +152,7 @@ export function makeActor(id:HeroId):Actor {
    ball(elbow,skin,-side*.05,-.21,.052,.03,.055,.034);
    const leg=group(body,side*.115,.77,0);legs.push(leg);
    ball(leg,female?trim:0x456b9c,0,-.24,0,.09,.29,.103,'fabric');
-   if(id==='bibi')for(let j=0;j<3;j++)ball(leg,0xe8b9e4,0,-.12-j*.13,0,.092,.033,.105);
+   if(id==='bibi')for(let j=0;j<3;j++)ball(leg,0xf4aa8a,0,-.12-j*.13,0,.092,.033,.105);
    ball(leg,female?trim:0x456b9c,0,-.56,0,.075,.17,.083,'fabric');
    box(leg,female?0x7953a0:0x43834d,0,-.685,.055,.20,.16,.36);
    ball(leg,0xffefd6,0,-.68,.205,.087,.065,.078);
@@ -140,7 +170,7 @@ export function makeActor(id:HeroId):Actor {
   for(const s of [-1,1]){const a=group(body,s*.33,.97,0);arms.push(a);ball(a,0x73b8c0,0,-.12,0,.10,.17,.10,'metal');ball(a,0xe3edef,0,-.28,0,.09,.09,.09);
    const l=group(body,s*.16,.49,0);legs.push(l);ball(l,0x508b99,0,-.20,0,.09,.22,.10,'metal');box(l,0xc1d9db,0,-.40,.05,.19,.16,.28);}
  } else {
-  const palette:Record<string,number>={zhizhi:0xeeb547,daro:0x71b775,zazi:0x4eb9b6,zina:0xf0b746,zik:0xa78ad3,zuf:0x76a8db,zuli:0xeb92bc,bocko:0xa57950,vera:0xd77a3e,leona:0xe8ae4e,kuki:0xab805f,gogo:0xe9f4fa,wolfie:0x849db1,frog:0x64b86c,turtle:0x85b562};
+  const palette:Record<string,number>={zhizhi:0xffc537,daro:0x71b775,zazi:0x4eb9b6,zina:0xf0b746,zik:0xa78ad3,zuf:0x76a8db,zuli:0xeb92bc,bocko:0xa57950,vera:0xd77a3e,leona:0xe8ae4e,kuki:0xab805f,gogo:0xe9f4fa,wolfie:0x849db1,frog:0x64b86c,turtle:0x85b562};
   const c=palette[id]??0x60b7a5, giraffe=id==='zhizhi',dino=id==='daro',snow=id==='gogo',frog=id==='frog',turtle=id==='turtle';
   const h=giraffe?1.65:snow?1.0: .95;
   head.position.y=h;
@@ -151,7 +181,7 @@ export function makeActor(id:HeroId):Actor {
    tail=group(body,0,.78,-.17);tube(tail,0xc78b3f,[[0,0,0],[0,-.13,-.28],[.04,-.29,-.34]],.035);
    ball(tail,0x9f6431,.04,-.29,-.34,.07,.09,.07);
    ball(head,c,0,.10,.04,.27,.23,.28,'spots');
-   ball(head,0xf3ca78,0,.04,.27,.22,.15,.20);
+   ball(head,0xffb671,0,.04,.27,.22,.15,.20);
    for(const s of [-1,1]){ball(head,c,s*.26,.18,0,.16,.075,.08);tube(head,0xac7838,[[s*.11,.26,0],[s*.13,.40,0]],.035);ball(head,0x986439,s*.13,.41,0,.058,.058,.058);}
   } else {
    ball(body,c,0,.68,0,turtle?.36:.36,snow?.43:.34,turtle?.35:.28);
@@ -181,7 +211,7 @@ export function makeActor(id:HeroId):Actor {
    ball(eye,mat(0xffffff,'',.3),-.016,.037,.056,.017,.020,.01);
    if(!giraffe)ball(head,0xf0a891,s*.20,.13,.206,.06,.03,.025);
   }
-  if(!snow&&!giraffe)tube(head,0x895349,[[-.07,.095,.24],[0,.072,.26],[.07,.095,.24]],.014);
+  if(!snow&&!giraffe)tube(head,0x713046,[[-.07,.095,.24],[0,.072,.26],[.07,.095,.24]],.014);
   for(const s of [-1,1]){
    const a=group(body,s*.32,.83,0);arms.push(a);ball(a,c,0,-.12,0,.10,.20,.10);ball(a,c,0,-.29,0,.10,.10,.10);
    const l=group(body,s*.16,.46,0);legs.push(l);ball(l,c,0,-.158,0,.106,.244,.113);ball(l,c,0,-.38,.055,.14,.09,.19);
@@ -192,11 +222,11 @@ export function makeActor(id:HeroId):Actor {
  if(tail)tail.name='Tail';if(extra)extra.name='Crest';
  const cream=0xffe5ac,ink=0x362331;
  if(human){
-  head.scale.setScalar(1.08);
+  head.scale.setScalar(1.19);
   for(const s of [-1,1]){
    ball(head,0xe79b7a,s*.298,.275,.041,.035,.054,.025);
-   tube(head,ink,[[s*.047,.38,.30],[s*.108,.416,.289],[s*.173,.389,.28],[s*.20,.36,.266]],.009);
-   if(id==='bibi'||id==='fi')tube(head,ink,[[s*.186,.376,.277],[s*.211,.381,.274],[s*.229,.4,.269]],.008);
+   
+   if(id==='bibi'||id==='fi')tube(head,ink,[[s*.18,.36,.25],[s*.203,.377,.239],[s*.208,.399,.232]],.005);
    const shoe=legs[s<0?0:1];box(shoe,0xfff1db,0,-.735,.053,.209,.055,.37);
    ball(body,cream,s*.081,1.174,.138,.095,.055,.043,'fabric').rotation.z=s*.3;
   }
@@ -213,7 +243,7 @@ export function makeActor(id:HeroId):Actor {
   if(id==='bobi'){
    box(body,0xb2753e,0,.89,-.278,.28,.195,.072,'wood');box(body,0xe3a957,0,.957,-.32,.28,.069,.025);
    box(body,0xefd38f,0,.92,-.346,.047,.067,.023,'metal');
-   ball(head,cream,0,.627,.218,.075,.071,.024);ball(head,0x2d785c,0,.63,.24,.036,.036,.013);
+   
   }
   if(id==='dzhemail'){ball(head,0xe7a42c,0,.55,0,.36,.24,.33);ball(head,0xfbca54,0,.51,.036,.397,.045,.38);ball(head,0x314052,0,.635,.312,.112,.112,.047);ball(head,mat(0xffe092,'',.8),0,.635,.352,.079,.079,.027);}
   if(id==='alfej')for(const s of [-1,1]){const pts=Array.from({length:17},(_,i)=>[s*.115+.105*Math.cos(i*Math.PI/8),.31+.115*Math.sin(i*Math.PI/8),.344]);tube(head,0x976d43,pts,.012);}

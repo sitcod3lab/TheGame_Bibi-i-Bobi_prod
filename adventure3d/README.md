@@ -79,3 +79,9 @@ The exporter writes 22 animated characters and seven landscape scenes into expor
 - The [publisher's earlier catalogue](https://svetotnabibi.mk/images/uploaded/katalog-fev-2021.pdf#page=6) identifies Planet Zaz.
 - The [North Macedonia Film Agency catalogue](https://filmfund.gov.mk/wp-content/uploads/2023/05/Katalog_MK_Films_2022-23.pdf#page=96) documents the lake adventure. The [picture-book synopsis](https://lococroco.mk/produkt/1330999) identifies Ohrid.
 - Layouts, accessories and color decisions are adaptations of the supplied game. These sources establish names and themes, without providing measured maps or production models.
+
+## Character and world previews
+
+The gallery, player badge, map and sticker album use WebP previews rendered from the game's geometry. After changing characters or scenery, run `CHROMIUM_PATH=/path/to/chromium node scripts/portraits.mjs` before building. The generated module is checked in for offline builds.
+
+The visual pass used the [channel artwork and video covers](https://www.youtube.com/@SvetotnaBibi) as a palette and composition reference. Episode playback was unavailable. All geometry and artwork in this pass were developed from the supplied game.

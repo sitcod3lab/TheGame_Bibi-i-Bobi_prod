@@ -1,3 +1,4 @@
+import {storyGrove} from './illustration';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
@@ -28,9 +29,9 @@ function flatten(root:T.Group){
  const lowSphere=new T.SphereGeometry(1,12,8),lowBox=new RoundedBoxGeometry(1,1,1,1,.115);
  const buckets=new Map<T.Material,{geos:T.BufferGeometry[];shadow:boolean}>();
  root.traverse(o=>{if(o instanceof T.Mesh&&!Array.isArray(o.material)){
-  const source=o.geometry.type==='SphereGeometry' && o.geometry.parameters?.radius===1 ? lowSphere : o.geometry instanceof RoundedBoxGeometry?lowBox:o.geometry;
+  const source=o.geometry.type==='SphereGeometry' && o.geometry.parameters?.widthSegments===24 ? lowSphere : o.geometry instanceof RoundedBoxGeometry?lowBox:o.geometry;
   const g=source.clone();if(!g.index)g.setIndex(Array.from({length:g.attributes.position.count},(_,i)=>i));
-  for(const key of Object.keys(g.attributes))if(!['position','normal','uv'].includes(key))g.deleteAttribute(key);
+  for(const key of Object.keys(g.attributes))if(!['position','normal','uv','color'].includes(key))g.deleteAttribute(key);
   g.applyMatrix4(o.matrixWorld);
   const b=buckets.get(o.material)||{geos:[],shadow:false};b.geos.push(g);b.shadow||=o.castShadow;buckets.set(o.material,b);
  }});
@@ -54,14 +55,24 @@ export function createWorld(id:ZoneId):World {
   pos.setY(i,y);
  }
  terrain.computeVertexNormals();
+ const tint=new Float32Array(pos.count*3);
+ for(let i=0;i<pos.count;i++){
+  const x=pos.getX(i),z=pos.getZ(i),d=Math.abs(x-Math.sin(z*.18)*2);
+  const k=.5+.24*Math.sin(.65*x+.4*z)+.18*Math.cos(.42*z-.25*x)+.08*Math.sin(2*x+z);
+  const color=new T.Color(0x9fc5b3).lerp(new T.Color(0xffffb3),k);
+  if(id==='forest'||id==='ohrid')color.lerp(new T.Color(0xffef9e),Math.exp(-d*d*.36));
+  else color.lerp(new T.Color(0xffffff),.68);
+  color.toArray(tint,i*3);
+ }
+ terrain.setAttribute('color',new T.BufferAttribute(tint,3));
  const groundMat=mat(zone.color,'grain').clone();
- if(groundMat.map){groundMat.map=groundMat.map.clone();groundMat.map.repeat.set(24,24);groundMat.bumpMap=groundMat.map;groundMat.bumpScale=.009;}
+ groundMat.vertexColors=true;if(groundMat.map){groundMat.map=groundMat.map.clone();groundMat.map.repeat.set(24,24);groundMat.bumpMap=groundMat.map;groundMat.bumpScale=.009;}
  const ground=new T.Mesh(terrain,groundMat);ground.receiveShadow=true;staticG.add(ground);
  // Winding flagstones follow the terrain.
  for(let i=0;i<48;i++){
   const z=21-i*.88,x=Math.sin(z*.18)*2;
   for(const side of [-1,1]){
-   const stone=box(staticG,id==='snow'?0xbad1dd:id==='mine'?0x907999:0xc5a77b,x+side*.43,H(x+side*.43,z)-.013,z,.835,.081,.818,'grain');
+   const stone=box(staticG,id==='snow'?0xbad1dd:id==='mine'?0x907999:(i%3===0?0xf2b871:0xeab16a),x+side*.43,H(x+side*.43,z)-.013,z,.85,.081,.845,'grain');
    stone.rotation.y=Math.cos(i*4)*.09;
   }
  }
@@ -69,13 +80,13 @@ export function createWorld(id:ZoneId):World {
  function tree(x:number,z:number,pine=false,alien=false){
   const y=H(x,z);box(staticG,alien?0x9267a9:0x946346,x,y+.72,z,.27,1.5,.27,'wood');
   if(pine){
-   for(let j=0;j<3;j++){spike(staticG,id==='snow'?0x427c7c:0x388552,x,y+1.5+j*.55,z,1.02-j*.22,1.55,1.02-j*.22);
+   for(let j=0;j<3;j++){spike(staticG,id==='snow'?0x427c7c:0x146059,x,y+1.5+j*.55,z,1.02-j*.22,1.55,1.02-j*.22);
     if(id==='snow')spike(staticG,0xe4f4ff,x,y+1.95+j*.55,z,.72-j*.15,.94,.72-j*.15);}
   }else{
-   ball(staticG,alien?0x9a79de:0x67ae53,x,y+2,z,1.05,1.05,1.02,'grain');
-   for(let j=0;j<4;j++){const a=j*1.57;ball(staticG,alien?0x6ebfc8:0x82c75e,x+Math.cos(a)*.62,y+1.85+(j%2)*.36,z+Math.sin(a)*.62,.62,.68,.62,'grain');}
+   ball(staticG,alien?0x9a79de:0x107467,x,y+2,z,1.05,1.05,1.02,'grain');
+   for(let j=0;j<4;j++){const a=j*1.57;ball(staticG,alien?0x6ebfc8:0x39a264,x+Math.cos(a)*.62,y+1.85+(j%2)*.36,z+Math.sin(a)*.62,.62,.68,.62,'grain');}
    if(!alien)for(let j=0;j<3;j++){const a=j*2.1;ball(staticG,0xf5b862,x+Math.cos(a)*.91,y+1.65,z+Math.sin(a)*.91,.14,.14,.14);}
-   for(let j=0;j<9;j++){const a=j*2.399;ball(staticG,alien?0x72ccbf:j%2?0x539541:0x91c942,x+.91*Math.cos(a),y+1.77+j%3*.34,z+.91*Math.sin(a),.47,.46,.46);}
+   for(let j=0;j<9;j++){const a=j*2.399;ball(staticG,alien?0x72ccbf:j%2?0x197862:0x66c256,x+.91*Math.cos(a),y+1.77+j%3*.34,z+.91*Math.sin(a),.47,.46,.46);}
   } obstacle(x,z,.66);
  }
  function mushroom(x:number,z:number){
@@ -199,8 +210,8 @@ export function createWorld(id:ZoneId):World {
   }else{
    if(id==='ohrid'&&x>0&&z<0)continue;
    const h=3+random()*4;
-   spike(staticG,space?0x705ca2:winter?0x628da0:i%2?0x32775d:0x48925c,x,h*.41,z,2.7,h,2.7);
-   spike(staticG,space?0xbe8fcf:winter?0xf2faff:0x619f58,x,h*.72,z,1.8,h*.7,1.8);
+   spike(staticG,space?0x705ca2:winter?0x628da0:i%2?0x154564:0x16686a,x,h*.41,z,2.7,h,2.7);
+   spike(staticG,space?0xbe8fcf:winter?0xf2faff:0x22837a,x,h*.72,z,1.8,h*.7,1.8);
   }
  }
  if(id==='ohrid'){
@@ -243,7 +254,13 @@ export function createWorld(id:ZoneId):World {
  }
  ring(portal,0x69d9d3,1.08,.13,0,1.16,0);
  ring(portal,0xffcf70,1.25,.065,0,1.16,0);
+ const sparks=new T.Group();portal.add(sparks);sparks.position.y=1.16;
+ for(let i=0;i<20;i++){
+  const a=i*.31416,r=.61+.26*Math.sin(i*11);
+  ball(sparks,mat(0xc4ffff,'',1.4),r*Math.cos(a),r*Math.sin(a),.075,.017,.032,.017);
+ }
  const glow=new T.Mesh(new T.CircleGeometry(.97,48),new T.MeshBasicMaterial({color:0x7ee9e3,transparent:true,opacity:.23,side:T.DoubleSide,depthWrite:false}));glow.position.y=1.16;portal.add(glow);
+ storyGrove(staticG,id,H);
  flatten(staticG);
  const landscape=scenery(root,id,H);
  const free=(x:number,z:number,r=.45)=>!blocked(x,z,obs,r)&&Math.hypot(x,z-11)>2;
@@ -283,7 +300,7 @@ export function createWorld(id:ZoneId):World {
     }else p.actor.root.rotation.y=home.angle;
     p.actor.update(t+i,wanders?.20:0,0,Math.sin(t*.8+i)>.92?.7:0);
    });
-   glow.material.opacity=.20+Math.sin(t*2)*.06;
+   sparks.rotation.z=t*.48;glow.material.opacity=.30+Math.sin(t*2)*.09;
   },
   dispose(){
    people.forEach(p=>p.actor.dispose());tokens.dispose();landscape.dispose();

@@ -33,3 +33,17 @@ dialog{color:#f9f3df;border-radius:22px;width:min(650px,calc(100% - 24px));max-h
 }
 @media(max-height:500px){.title-card small,.eyebrow{display:none}.title-card h1{font-size:11vh}.title-card p{margin:10px 0}.overlay{padding:3vw}#play{min-width:140px;font-size:16px;padding:9px 13px}}
 @media(max-width:700px){#hero-name{max-width:78px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.nav{flex-basis:100%;justify-content:space-around}.location{top:108px}.nav button{min-height:44px;min-width:44px}.quest span{display:grid}#toast{top:150px}}
+#portrait{overflow:hidden;border-radius:50%}
+#portrait img{width:100%;height:100%;object-fit:contain}
+#panel-content:is([data-kind=maps],[data-kind=album]){grid-template-columns:repeat(3,minmax(0,1fr))}
+:is([data-kind=maps],[data-kind=album]) .card{overflow:hidden;padding:0 0 12px;justify-content:flex-start;align-items:stretch}
+.card.locked img{filter:grayscale(.95);opacity:.6}
+.card img{width:100%;aspect-ratio:2.05;object-fit:cover}
+.card img~:is(strong,small){padding:0 9px}
+.hero-grid .card{align-items:center;gap:2px;padding:5px;font-size:13px;min-height:74px;text-align:center}
+.hero-grid .card img{width:46px;height:46px;object-fit:contain}
+@media(max-width:560px){
+#panel-content:is([data-kind=maps],[data-kind=album]){grid-template-columns:repeat(2,minmax(0,1fr));padding:12px}
+.card img~strong{font-size:14px}
+.hero-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
