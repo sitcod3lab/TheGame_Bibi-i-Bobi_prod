@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="mk"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#173849"><title>Светот на Биби — 3D Авантура</title></head>
+<body>
+<main id="app">
+ <div id="scene" aria-label="Тридимензионален свет"></div>
+ <div id="hud" hidden>
+  <div class="hud-top">
+   <button id="hero-button" class="pill" aria-label="Ликови"><span id="portrait">✦</span><span id="hero-name">Биби</span><span id="stars"></span></button>
+   <div class="pill quest"><b id="letter">Ж</b><span><strong id="quest-name">Буквата Ж</strong><small id="progress"></small></span></div>
+   <nav class="pill nav" aria-label="Мени">
+    <button data-panel="maps" aria-label="Карта" title="Карта">⌖ <span>Карта</span></button>
+    <button data-panel="heroes" aria-label="Ликови" title="Ликови">♧ <span>Ликови</span></button>
+    <button data-panel="album" aria-label="Албум" title="Албум">▣ <span>Албум</span></button>
+    <button id="sound" aria-label="Звук" title="Звук" aria-pressed="true">♫ <span>Звук</span></button>
+    <button data-panel="help" aria-label="Помош" title="Помош">? <span>Помош</span></button>
+   </nav>
+  </div>
+  <div id="location" class="pill location"></div>
+  <canvas id="mini" width="180" height="180" aria-label="Мини карта"></canvas>
+  <div id="prompt" class="pill prompt" aria-live="polite"></div>
+  <div id="touch" aria-label="Контроли на допир">
+   <div id="stick"><div id="knob"></div></div>
+   <div class="touch-actions"><button id="jump-touch">Скок</button><button id="use-touch">Користи</button></div>
+  </div>
+ </div>
+ <section id="title-screen" class="overlay">
+  <div class="title-card"><div class="eyebrow">✦　 АЗБУЧНА АВАНТУРА</div><h1>Светот на<br><em>Биби</em></h1><p>Седум света, 56 скриени богатства</p><button id="play" class="primary">ИГРАЈ →</button><small>Собери ги буквите и отклучи ги сликичките.</small></div>
+ </section>
+ <dialog id="panel"><div class="panel-head"><h2 id="panel-title"></h2><button id="close" aria-label="Затвори">✕</button></div><div id="panel-content"></div></dialog>
+ <div id="toast" role="status" aria-live="polite"></div>
+ <div id="error" hidden role="alert"></div>
+</main>
+<script type="module" src="/src/main.ts"></script>
+</body></html>
